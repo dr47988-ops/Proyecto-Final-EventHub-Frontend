@@ -1,0 +1,117 @@
+/* Estilos compartidos del módulo de eventos (prefijo eh- para no chocar con otras vistas) */
+
+.eh-page {
+  min-height: 100vh;
+  background: #f3f6fc;
+  color: #0f172a;
+  font-family: Arial, sans-serif;
+}
+
+.eh-container {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 36px 24px 60px;
+}
+
+.eh-title {
+  font-size: 30px;
+  margin-bottom: 6px;
+}
+
+.eh-subtitle {
+  color: #64748b;
+  margin-bottom: 24px;
+}
+
+.eh-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+/* Botones */
+.eh-btn {
+  display: inline-block;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.eh-btn:hover:not(:disabled) { background: #1d4ed8; }
+.eh-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.eh-btn-light { background: #e2e8f0; color: #1e293b; }
+.eh-btn-light:hover:not(:disabled) { background: #cbd5e1; }
+.eh-btn-danger { background: #dc2626; }
+.eh-btn-danger:hover:not(:disabled) { background: #b91c1c; }
+.eh-btn-small { padding: 6px 12px; font-size: 13px; }
+
+/* Formularios */
+.eh-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.eh-field label { font-size: 14px; font-weight: 700; color: #334155; }
+
+.eh-field input,
+.eh-field select,
+.eh-field textarea {
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: 15px;
+  background: #fff;
+  color: #0f172a;
+}
+
+.eh-field textarea { min-height: 100px; resize: vertical; }
+
+.eh-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+/* Mensajes */
+.eh-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.eh-success {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.eh-empty { text-align: center; color: #64748b; padding: 40px 0; }
+
+/* Etiquetas */
+.eh-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.eh-chip-published { background: #dcfce7; color: #15803d; }
+.eh-chip-draft { background: #fef3c7; color: #b45309; }
+.eh-chip-cancelled { background: #fee2e2; color: #b91c1c; }
+
+@media (max-width: 700px) {
+  .eh-grid-2 { grid-template-columns: 1fr; }
+  .eh-container { padding: 24px 16px 48px; }
+}
