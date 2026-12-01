@@ -91,6 +91,17 @@ const cerrarSesion = async () => {
         {{ errorLogout }}
       </p>
 
+      <!-- ACCESOS A EVENTOS -->
+      <section class="event-links">
+        <router-link to="/events">Ver eventos</router-link>
+        <router-link
+          v-if="usuario?.role === 'organizer' || usuario?.role === 'admin'"
+          to="/organizer"
+        >
+          Panel del organizador
+        </router-link>
+      </section>
+
       <!-- TARJETAS -->
       <section class="cards-grid">
 
@@ -282,6 +293,22 @@ const cerrarSesion = async () => {
   line-height: 1.7;
   color: #64748b;
   max-width: 780px;
+}
+
+/* ACCESOS A EVENTOS */
+.event-links {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.event-links a {
+  padding: 12px 20px;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 10px;
+  font-weight: 700;
 }
 
 /* TARJETAS MODERNAS */

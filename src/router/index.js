@@ -7,6 +7,10 @@ import VerifyEmailView from "../views/VerifyEmailView.vue";
 import DashboardView from "../views/DashboardView.vue";
 import ForgotPasswordView from "../views/ForgotPasswordView.vue";
 import ResetPasswordView from "../views/ResetPasswordView.vue";
+import EventsView from "../views/EventsView.vue";
+import EventDetailView from "../views/EventDetailView.vue";
+import EventFormView from "../views/EventFormView.vue";
+import OrganizerDashboardView from "../views/OrganizerDashboardView.vue";
 
 import {
   authState,
@@ -46,6 +50,43 @@ const routes = [
     path: "/reset-password",
     name: "reset-password",
     component: ResetPasswordView
+  },
+  {
+    path: "/events",
+    name: "events",
+    component: EventsView
+  },
+  {
+    path: "/events/:id",
+    name: "event-detail",
+    component: EventDetailView
+  },
+  {
+    path: "/organizer",
+    name: "organizer-dashboard",
+    component: OrganizerDashboardView,
+    meta: {
+      requiresAuth: true,
+      roles: ["organizer", "admin"]
+    }
+  },
+  {
+    path: "/organizer/events/new",
+    name: "event-create",
+    component: EventFormView,
+    meta: {
+      requiresAuth: true,
+      roles: ["organizer", "admin"]
+    }
+  },
+  {
+    path: "/organizer/events/:id/edit",
+    name: "event-edit",
+    component: EventFormView,
+    meta: {
+      requiresAuth: true,
+      roles: ["organizer", "admin"]
+    }
   },
   {
     path: "/dashboard",
