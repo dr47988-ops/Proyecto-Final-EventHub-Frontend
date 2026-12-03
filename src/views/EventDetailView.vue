@@ -1,14 +1,35 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import AppHeader from "../components/AppHeader.vue";
 import CommentsSection from "../components/CommentsSection.vue";
 import { authState } from "../services/authService";
 import { ensureSession } from "../services/api";
 import { cancelEvent, getEvent, publishEvent } from "../services/eventService";
-import { CATEGORIES, STATUS_NAMES, formatDate, formatPrice } from "../utils/format";
+import { STATUS_NAMES, formatDate, formatPrice } from "../utils/format";
+import { categories } from "../services/categoryService";
+import { reserve } from "../services/reservationService";
 
 const route = useRoute();
+const router = useRouter();
+const quantity = ref(1);
+const reserving = ref(false);
+const reservationError = ref("");
+const available = computed(() => Math.max(0, event.value?.capacity - (event.value?.reservedSeats ?? 0)));
+
+const book = async () => {
+  reserving.value = true;
+  reservationError.value = "";
+  try {
+    await reserve(event.value._id, quantity.value);
+    await router.push({ path: "/reservations", query: { confirmed: "1" } });
+  } catch (err) {
+    reservationError.value = err.message;
+    await load();
+  } finally {
+    reserving.value = false;
+  }
+};
 
 const event = ref(null);
 const error = ref("");
@@ -76,7 +97,7 @@ onMounted(load);
 
           <div class="detail-body">
             <div class="chips">
-              <span class="eh-chip">{{ CATEGORIES[event.category] }}</span>
+              <span class="eh-chip">{{ categories[event.category] || event.category }}</span>
               <span class="eh-chip" :class="`eh-chip-${event.status}`">
                 {{ STATUS_NAMES[event.status] }}
               </span>
@@ -95,6 +116,23 @@ onMounted(load);
               <li>👥 <strong>Capacidad:</strong> {{ event.capacity }} personas</li>
             </ul>
 
+            <section v-if="event.status === 'published' && new Date(event.date) > new Date()" class="booking">
+              <h2>Reservar entradas</h2>
+              <p>{{ available }} cupos disponibles</p>
+              <p v-if="reservationError" class="eh-error" role="alert">{{ reservationError }}</p>
+              <form v-if="available > 0 && user" @submit.prevent="book">
+                <div class="eh-field">
+                  <label for="quantity">Cantidad de entradas</label>
+                  <input id="quantity" v-model.number="quantity" type="number" min="1"
+                    :max="Math.min(available, 20)" required :disabled="reserving" />
+                </div>
+                <p>Total {{ formatPrice(quantity * event.price) }}</p>
+                <button class="eh-btn" :disabled="reserving">Confirmar reserva</button>
+              </form>
+              <router-link v-else-if="available > 0" class="eh-btn"
+                :to="{ path: '/login', query: { redirect: route.fullPath } }"
+              >Iniciar sesión para reservar</router-link>
+            </section>
             <div v-if="canManage" class="manage">
               <router-link
                 v-if="event.status !== 'cancelled'"
@@ -150,5 +188,7 @@ onMounted(load);
 .organizer { color: #64748b; margin-bottom: 16px; }
 .description { line-height: 1.7; margin-bottom: 18px; white-space: pre-line; }
 .data { list-style: none; display: grid; gap: 8px; }
+.booking { display: grid; justify-items: start; gap: 10px; margin-top: 24px; }
+.booking form { display: grid; gap: 10px; }
 .manage { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
 </style>

@@ -3,6 +3,7 @@ import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { authState, logoutSession } from "../services/authService";
 import { ensureSession } from "../services/api";
+import { loadCategories } from "../services/categoryService";
 
 const router = useRouter();
 
@@ -11,7 +12,10 @@ const isOrganizer = computed(() =>
   ["organizer", "admin"].includes(user.value?.role)
 );
 
-onMounted(ensureSession);
+onMounted(() => {
+  ensureSession();
+  loadCategories().catch(() => {});
+});
 
 const logout = async () => {
   await logoutSession();
@@ -27,6 +31,9 @@ const logout = async () => {
       <nav class="eh-nav">
         <router-link to="/events">Eventos</router-link>
         <router-link v-if="isOrganizer" to="/organizer">Panel del organizador</router-link>
+        <router-link v-if="user" to="/reservations">Mis reservas</router-link>
+        <router-link v-if="isOrganizer" to="/tickets/verify">Verificar entrada</router-link>
+        <router-link v-if="user?.role === 'admin'" to="/admin">Administración</router-link>
         <router-link v-if="user" to="/dashboard">Mi cuenta</router-link>
       </nav>
 
@@ -69,8 +76,9 @@ const logout = async () => {
 
 .eh-nav {
   display: flex;
-  gap: 18px;
+  gap: 12px 18px;
   flex: 1;
+  flex-wrap: wrap;
 }
 
 .eh-nav a {

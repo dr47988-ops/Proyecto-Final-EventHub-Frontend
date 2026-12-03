@@ -11,6 +11,9 @@ import EventsView from "../views/EventsView.vue";
 import EventDetailView from "../views/EventDetailView.vue";
 import EventFormView from "../views/EventFormView.vue";
 import OrganizerDashboardView from "../views/OrganizerDashboardView.vue";
+import ReservationsView from "../views/ReservationsView.vue";
+import TicketVerificationView from "../views/TicketVerificationView.vue";
+import AdminView from "../views/AdminView.vue";
 
 import {
   authState,
@@ -87,6 +90,21 @@ const routes = [
       requiresAuth: true,
       roles: ["organizer", "admin"]
     }
+  },
+  {
+    path: "/reservations",
+    component: ReservationsView,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: "/tickets/verify",
+    component: TicketVerificationView,
+    meta: { requiresAuth: true, roles: ["organizer", "admin"] }
+  },
+  {
+    path: "/admin",
+    component: AdminView,
+    meta: { requiresAuth: true, roles: ["admin"] }
   },
   {
     path: "/dashboard",

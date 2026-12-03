@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppHeader from "../components/AppHeader.vue";
 import { createEvent, getEvent, updateEvent } from "../services/eventService";
-import { CATEGORIES } from "../utils/format";
+import { categories } from "../services/categoryService";
 
 const route = useRoute();
 const router = useRouter();
@@ -109,7 +109,7 @@ const save = async () => {
           <div class="eh-field">
             <label for="category">Categoría</label>
             <select id="category" v-model="form.category">
-              <option v-for="(name, key) in CATEGORIES" :key="key" :value="key">{{ name }}</option>
+              <option v-for="(name, key) in categories" :key="key" :value="key">{{ name }}</option>
             </select>
           </div>
 

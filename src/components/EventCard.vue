@@ -1,5 +1,6 @@
 <script setup>
-import { CATEGORIES, formatDate, formatPrice } from "../utils/format";
+import { formatDate, formatPrice } from "../utils/format";
+import { categories } from "../services/categoryService";
 
 defineProps({
   event: { type: Object, required: true }
@@ -14,7 +15,7 @@ defineProps({
     ></div>
 
     <div class="event-body">
-      <span class="eh-chip">{{ CATEGORIES[event.category] }}</span>
+      <span class="eh-chip">{{ categories[event.category] || event.category }}</span>
       <h3>{{ event.title }}</h3>
       <p class="event-info">📅 {{ formatDate(event.date) }}</p>
       <p class="event-info">📍 {{ event.city }}</p>

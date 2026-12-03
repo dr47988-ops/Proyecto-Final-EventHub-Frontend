@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from "vue";
 import AppHeader from "../components/AppHeader.vue";
 import EventCard from "../components/EventCard.vue";
 import { getEvents } from "../services/eventService";
-import { CATEGORIES } from "../utils/format";
+import { categories } from "../services/categoryService";
 
 const filters = reactive({
   q: "",
@@ -77,7 +77,7 @@ onMounted(load);
           <label for="category">Categoría</label>
           <select id="category" v-model="filters.category">
             <option value="">Todas</option>
-            <option v-for="(name, key) in CATEGORIES" :key="key" :value="key">{{ name }}</option>
+            <option v-for="(name, key) in categories" :key="key" :value="key">{{ name }}</option>
           </select>
         </div>
 
