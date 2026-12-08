@@ -1,9 +1,10 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AppHeader from "../components/AppHeader.vue";
 import { createEvent, getEvent, updateEvent } from "../services/eventService";
 import { categories } from "../services/categoryService";
+import { uploadEventImage, validateImage } from "../services/uploadService";
 
 const route = useRoute();
 const router = useRouter();
@@ -27,6 +28,42 @@ const form = reactive({
 const error = ref("");
 const saving = ref(false);
 
+// Imagen del evento (se sube a S3 al guardar)
+const imageFile = ref(null);
+const imagePreview = ref("");
+const removeImage = ref(false);
+
+const releasePreview = () => {
+  if (imagePreview.value.startsWith("blob:")) URL.revokeObjectURL(imagePreview.value);
+};
+
+const selectImage = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  const problem = validateImage(file);
+  if (problem) {
+    error.value = problem;
+    e.target.value = "";
+    return;
+  }
+
+  error.value = "";
+  releasePreview();
+  imageFile.value = file;
+  imagePreview.value = URL.createObjectURL(file);
+  removeImage.value = false;
+};
+
+const clearImage = () => {
+  releasePreview();
+  imageFile.value = null;
+  imagePreview.value = "";
+  removeImage.value = true;
+};
+
+onBeforeUnmount(releasePreview);
+
 // Convierte una fecha ISO al formato del input datetime-local
 const toInputDate = (value) => {
   if (!value) return "";
@@ -46,6 +83,7 @@ onMounted(async () => {
       date: toInputDate(event.date),
       endDate: toInputDate(event.endDate)
     });
+    imagePreview.value = event.imageUrl || "";
   } catch (err) {
     error.value = err.message;
   }
@@ -63,12 +101,18 @@ const save = async () => {
     endDate: form.endDate ? new Date(form.endDate).toISOString() : null,
     city: form.city,
     address: form.address,
-    imageUrl: form.imageUrl,
     price: Number(form.price),
     capacity: Number(form.capacity)
   };
 
   try {
+    if (imageFile.value) {
+      data.imageKey = await uploadEventImage(imageFile.value);
+    } else if (removeImage.value) {
+      data.imageKey = "";
+      data.imageUrl = "";
+    }
+
     const result = isEditing.value
       ? await updateEvent(eventId, data)
       : await createEvent(data);
@@ -114,8 +158,14 @@ const save = async () => {
           </div>
 
           <div class="eh-field">
-            <label for="imageUrl">URL de la imagen (opcional)</label>
-            <input id="imageUrl" v-model="form.imageUrl" type="url" placeholder="https://..." />
+            <label for="image">Imagen (opcional, JPG, PNG o WEBP, máx. 5 MB)</label>
+            <input id="image" type="file" accept="image/jpeg,image/png,image/webp" @change="selectImage" />
+            <div v-if="imagePreview" class="image-preview">
+              <img :src="imagePreview" alt="Vista previa de la imagen del evento" />
+              <button class="eh-btn eh-btn-light eh-btn-small" type="button" @click="clearImage">
+                Quitar imagen
+              </button>
+            </div>
           </div>
 
           <div class="eh-field">
@@ -150,7 +200,7 @@ const save = async () => {
         </div>
 
         <button class="eh-btn" type="submit" :disabled="saving">
-          {{ saving ? "Guardando..." : "Guardar evento" }}
+          {{ saving ? (imageFile ? "Subiendo imagen..." : "Guardando...") : "Guardar evento" }}
         </button>
       </form>
     </div>
@@ -159,4 +209,6 @@ const save = async () => {
 
 <style scoped>
 .form-container { max-width: 820px; }
+.image-preview { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.image-preview img { width: 120px; height: 80px; object-fit: cover; border-radius: 8px; }
 </style>
