@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from "vue";
 import AppHeader from "../components/AppHeader.vue";
+import ReportsPanel from "../components/ReportsPanel.vue";
 import { getOrganizerStats } from "../services/eventService";
 import { STATUS_NAMES, formatDate, formatPrice } from "../utils/format";
 
@@ -116,6 +117,9 @@ onMounted(async () => {
           </div>
         </section>
       </template>
+
+      <!-- REPORTES (Lambda + S3) -->
+      <ReportsPanel />
     </div>
   </main>
 </template>
