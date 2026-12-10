@@ -1610,6 +1610,7 @@ const save = async () => {
 .preview-description {
   display: -webkit-box;
   -webkit-line-clamp: 3;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--eh-muted);
