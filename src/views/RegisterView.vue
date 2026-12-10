@@ -51,8 +51,8 @@ const icons = {
   userPlus: "M16 21v-2a6 6 0 0 0-12 0v2 M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M19 8v6 M16 11h6",
   mail: "M3 5h18v14H3z M3 6l9 7 9-7",
   lock: "M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4",
-  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-  eyeOff: "M3 3l18 18 M10 10a3 3 0 0 0 4 4 M6 6C3 8 2 12 2 12s4 7 10 7c2 0 4-1 5-2 M10 5h2c6 0 10 7 10 7s-1 2-3 4",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  eyeOff: "M3 3l18 18 M10.6 10.7a2 2 0 0 0 2.7 2.7 M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3 3.9 M6.2 6.2C3.5 8.5 2 12 2 12s3.5 7 10 7a11 11 0 0 0 5.1-1.3",
   sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2",
   moon: "M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z",
   ticket: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M13 5v3 M13 11v2 M13 16v3",
@@ -761,8 +761,8 @@ onBeforeUnmount(() => {
                     stroke-linejoin="round"
                     aria-hidden="true">
                     <path :d="mostrarPassword
-                      ? icons.eyeOff
-                      : icons.eye"/>
+                      ? icons.eye
+                      : icons.eyeOff"/>
                   </svg>
                 </button>
               </div>
@@ -822,8 +822,8 @@ onBeforeUnmount(() => {
                     stroke-linejoin="round"
                     aria-hidden="true">
                     <path :d="mostrarConfirmacion
-                      ? icons.eyeOff
-                      : icons.eye"/>
+                      ? icons.eye
+                      : icons.eyeOff"/>
                   </svg>
                 </button>
               </div>

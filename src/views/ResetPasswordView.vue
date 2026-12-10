@@ -40,8 +40,8 @@ const icons = {
   circle: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
   arrow: "M5 12h14 M13 6l6 6-6 6",
   back: "M19 12H5 M11 6l-6 6 6 6",
-  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
-  eyeOff: "M3 3l18 18 M10 5.2a11 11 0 0 1 2-.2c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8 M6 6.5C3.5 8.5 2 12 2 12s3.5 7 10 7a11 11 0 0 0 4-.8",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  eyeOff: "M3 3l18 18 M10.6 10.7a2 2 0 0 0 2.7 2.7 M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3 3.9 M6.2 6.2C3.5 8.5 2 12 2 12s3.5 7 10 7a11 11 0 0 0 5.1-1.3",
   alert: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 7v6 M12 17v.1"
 };
 
@@ -409,7 +409,7 @@ const cambiarPassword = async () => {
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path :d="mostrarPassword
-                        ? icons.eyeOff : icons.eye"/>
+                        ? icons.eye : icons.eyeOff"/>
                     </svg>
                   </button>
                 </div>
@@ -447,7 +447,7 @@ const cambiarPassword = async () => {
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path :d="mostrarPassword
-                        ? icons.eyeOff : icons.eye"/>
+                        ? icons.eye : icons.eyeOff"/>
                     </svg>
                   </button>
                 </div>

@@ -171,3 +171,9 @@ a:focus-visible {
     transition: none;
   }
 }
+
+/* Evitar duplicacion del icono de contrasena */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
