@@ -1,6 +1,6 @@
 import { authState, refreshSession } from "./authService";
 
-export const API_URL = "http://localhost:3000/api";
+export const API_URL = "/api";
 
 // Hace una petición a la API.
 // Envía el token si existe y, si expiró, renueva la sesión y reintenta una vez.

@@ -120,7 +120,7 @@ const iniciarSesion = async () => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/login",
+      "/api/auth/login",
       {
         method: "POST",
         credentials: "include",
@@ -176,7 +176,7 @@ const reenviarVerificacion = async () => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/resend-verification",
+      "/api/auth/resend-verification",
       {
         method: "POST",
         headers: {
@@ -234,7 +234,7 @@ const iniciarSesionGoogle = async (respuestaGoogle) => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/google",
+      "/api/auth/google",
       {
         method: "POST",
         credentials: "include",

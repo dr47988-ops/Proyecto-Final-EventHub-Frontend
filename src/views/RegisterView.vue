@@ -118,7 +118,7 @@ const registrarUsuario = async () => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/register",
+      "/api/auth/register",
       {
         method: "POST",
         headers: {
@@ -184,7 +184,7 @@ const reenviarVerificacion = async () => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/resend-verification",
+      "/api/auth/resend-verification",
       {
         method: "POST",
         headers: {
@@ -237,7 +237,7 @@ const registrarConGoogle = async (respuestaGoogle) => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/google",
+      "/api/auth/google",
       {
         method: "POST",
         credentials: "include",

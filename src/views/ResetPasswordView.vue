@@ -70,7 +70,7 @@ const cambiarPassword = async () => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/reset-password",
+      "/api/auth/reset-password",
       {
         method: "POST",
         headers: {

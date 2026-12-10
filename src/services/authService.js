@@ -1,7 +1,7 @@
 
 import { reactive } from "vue";
 
-const API_URL = "http://localhost:3000/api/auth";
+const API_URL = "/api/auth";
 
 // Estado de autenticación
 export const authState = reactive({

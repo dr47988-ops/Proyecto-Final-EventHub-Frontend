@@ -59,7 +59,7 @@ const verificarCorreo = async () => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/verify-email",
+      "/api/auth/verify-email",
       {
         method: "POST",
         headers: {
@@ -105,7 +105,7 @@ const reenviarVerificacion = async () => {
 
   try {
     const respuesta = await fetch(
-      "http://localhost:3000/api/auth/resend-verification",
+      "/api/auth/resend-verification",
       {
         method: "POST",
         headers: {
