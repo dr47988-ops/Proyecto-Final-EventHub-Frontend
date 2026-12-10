@@ -1,7 +1,17 @@
+
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
+import {
+  computed,
+  ref,
+  onMounted,
+  onBeforeUnmount,
+  nextTick,
+  watch
+} from "vue";
+
 import { setSession } from "../services/authService";
 import { useRouter, useRoute } from "vue-router";
+import { theme, setTheme } from "../services/themeService";
 
 const router = useRouter();
 const route = useRoute();
@@ -11,14 +21,60 @@ const password = ref("");
 const mostrarPassword = ref(false);
 
 const error = ref("");
-const exito = ref("");
+const googleError = ref("");
 const cargando = ref(false);
 const cargandoGoogle = ref(false);
+const reenviando = ref(false);
+const mensajeReenvio = ref("");
+const errorReenvio = ref("");
 
 const googleButton = ref(null);
 const googleDisponible = ref(false);
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+const ocupado = computed(() =>
+  cargando.value ||
+  cargandoGoogle.value ||
+  reenviando.value
+);
+
+let activo = true;
+
+const icons = {
+  calendar: "M3 5h18v16H3z M16 3v4 M8 3v4 M3 10h18 M8 15l3 3 5-5",
+  mail: "M3 5h18v14H3z M3 6l9 7 9-7",
+  lock: "M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  eyeOff: "M3 3l18 18 M10 10a3 3 0 0 0 4 4 M6 6C3 8 2 12 2 12s4 7 10 7c2 0 4-1 5-2 M10 5h2c6 0 10 7 10 7s-1 2-3 4",
+  sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2",
+  moon: "M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z",
+  ticket: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M13 5v3 M13 11v2 M13 16v3",
+  dashboard: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  arrow: "M5 12h14 M13 6l6 6-6 6",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
+  alert: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 7v6 M12 17v.1"
+};
+
+const features = [
+  {
+    icon: "calendar",
+    title: "Descubre nuevos eventos",
+    description: "Encuentra experiencias de tu interés."
+  },
+  {
+    icon: "dashboard",
+    title: "Organiza tus eventos",
+    description: "Administra todo desde un solo lugar."
+  },
+  {
+    icon: "ticket",
+    title: "Entradas digitales",
+    description: "Reserva y accede a tus eventos fácilmente."
+  }
+];
+
+// DESTINO DESPUÉS DE AUTENTICARSE
 
 const obtenerDestino = () => {
   const redirect = route.query.redirect;
@@ -27,15 +83,19 @@ const obtenerDestino = () => {
     typeof redirect === "string" &&
     redirect.startsWith("/") &&
     !redirect.startsWith("//") &&
-    !redirect.startsWith("/\\")
+    !redirect.includes("\\")
   )
     ? redirect
     : "/dashboard";
 };
 
+// COMPLETAR SESIÓN
+
 const completarSesion = async (datos) => {
   if (!datos.user || !datos.accessToken) {
-    throw new Error("Respuesta de autenticación incompleta");
+    throw new Error(
+      "Respuesta de autenticación incompleta"
+    );
   }
 
   setSession(datos.user, datos.accessToken);
@@ -44,12 +104,12 @@ const completarSesion = async (datos) => {
   await router.replace(obtenerDestino());
 };
 
-// ======================================
-// INICIAR SESIÓN CON CORREO
-// ======================================
+// INICIO DE SESIÓN CON CORREO
+
 const iniciarSesion = async () => {
+  if (ocupado.value) return;
+
   error.value = "";
-  exito.value = "";
 
   if (!email.value.trim() || !password.value) {
     error.value = "Ingresa tu correo y contraseña.";
@@ -81,10 +141,12 @@ const iniciarSesion = async () => {
         datos.message ||
         datos.error ||
         "No se pudo iniciar sesión.";
+
       return;
     }
 
     await completarSesion(datos);
+
   } catch (err) {
     error.value =
       "No se pudo iniciar sesión. Comprueba que el backend esté encendido.";
@@ -93,15 +155,78 @@ const iniciarSesion = async () => {
   }
 };
 
-// ======================================
-// INICIAR SESIÓN CON GOOGLE
-// ======================================
+
+// REENVIAR CORREO DE VERIFICACIÓN
+
+const reenviarVerificacion = async () => {
+  if (ocupado.value) return;
+
+  mensajeReenvio.value = "";
+  errorReenvio.value = "";
+
+  const correo = email.value.trim();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+    errorReenvio.value =
+      "Ingresa un correo electrónico válido.";
+    return;
+  }
+
+  reenviando.value = true;
+
+  try {
+    const respuesta = await fetch(
+      "http://localhost:3000/api/auth/resend-verification",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email: correo
+        })
+      }
+    );
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
+      errorReenvio.value =
+        datos.message ||
+        "No se pudo procesar la solicitud.";
+
+      return;
+    }
+
+    mensajeReenvio.value =
+      datos.message ||
+      "Solicitud procesada correctamente.";
+
+  } catch (err) {
+    errorReenvio.value =
+      "No se pudo conectar con el servidor.";
+  } finally {
+    reenviando.value = false;
+  }
+};
+
+watch(email, () => {
+  mensajeReenvio.value = "";
+  errorReenvio.value = "";
+});
+
+
+// INICIO DE SESIÓN CON GOOGLE
+
 const iniciarSesionGoogle = async (respuestaGoogle) => {
+  if (ocupado.value || !activo) return;
+
   error.value = "";
-  exito.value = "";
+  googleError.value = "";
 
   if (!respuestaGoogle?.credential) {
-    error.value = "Google no devolvió una credencial válida.";
+    googleError.value =
+      "Google no devolvió una credencial válida.";
     return;
   }
 
@@ -125,26 +250,28 @@ const iniciarSesionGoogle = async (respuestaGoogle) => {
     const datos = await respuesta.json();
 
     if (!respuesta.ok) {
-      error.value =
+      googleError.value =
         datos.message ||
         "No se pudo iniciar sesión con Google.";
+
       return;
     }
 
     await completarSesion(datos);
+
   } catch (err) {
-    error.value =
+    googleError.value =
       "No se pudo conectar con el servidor para iniciar sesión con Google.";
   } finally {
     cargandoGoogle.value = false;
   }
 };
 
-// ======================================
 // CARGAR GOOGLE IDENTITY SERVICES
-// ======================================
+
 const cargarGoogle = () => {
   return new Promise((resolve, reject) => {
+
     if (window.google?.accounts?.id) {
       resolve();
       return;
@@ -152,27 +279,75 @@ const cargarGoogle = () => {
 
     const script = document.createElement("script");
 
-    script.src = "https://accounts.google.com/gsi/client";
+    script.src =
+      "https://accounts.google.com/gsi/client";
+
     script.async = true;
     script.defer = true;
 
     script.onload = () => resolve();
-    script.onerror = () => reject(
-      new Error("No se pudo cargar Google Identity Services")
-    );
+
+    script.onerror = () => {
+      script.remove();
+
+      reject(
+        new Error(
+          "No se pudo cargar Google Identity Services"
+        )
+      );
+    };
 
     document.head.appendChild(script);
   });
 };
 
+// RENDERIZAR BOTÓN OFICIAL DE GOOGLE
+
+const renderGoogleButton = async () => {
+  await nextTick();
+
+  if (
+    !activo ||
+    !googleButton.value ||
+    !window.google?.accounts?.id
+  ) return;
+
+  googleButton.value.replaceChildren();
+
+  const width = Math.min(
+    390,
+    Math.floor(
+      googleButton.value.getBoundingClientRect().width
+    ) || 390
+  );
+
+  window.google.accounts.id.renderButton(
+    googleButton.value,
+    {
+      theme: theme.value === "dark"
+        ? "filled_black"
+        : "outline",
+      size: "large",
+      shape: "rectangular",
+      text: "continue_with",
+      logo_alignment: "left",
+      width
+    }
+  );
+};
+
 onMounted(async () => {
   if (!googleClientId) {
-    error.value = "Falta configurar Google en el frontend.";
+    googleError.value =
+      "El inicio de sesión con Google no está configurado.";
     return;
   }
 
   try {
     await cargarGoogle();
+
+    if (!activo) return;
+
     await nextTick();
 
     if (!googleButton.value) return;
@@ -184,27 +359,29 @@ onMounted(async () => {
       auto_select: false
     });
 
-    window.google.accounts.id.renderButton(
-      googleButton.value,
-      {
-        theme: "outline",
-        size: "large",
-        shape: "rectangular",
-        text: "continue_with",
-        logo_alignment: "left",
-        width: Math.min(390, Math.floor(googleButton.value.getBoundingClientRect().width) || 390)
-      }
-    );
+    await renderGoogleButton();
 
     googleDisponible.value = true;
+
   } catch (err) {
     console.error("Error al cargar Google:", err);
-    error.value =
+
+    googleError.value =
       "No se pudo cargar el inicio de sesión con Google.";
   }
 });
 
+// ACTUALIZAR BOTÓN AL CAMBIAR EL TEMA
+
+watch(theme, async () => {
+  if (googleDisponible.value) {
+    await renderGoogleButton();
+  }
+});
+
 onBeforeUnmount(() => {
+  activo = false;
+
   if (window.google?.accounts?.id) {
     window.google.accounts.id.cancel();
   }
@@ -214,533 +391,1086 @@ onBeforeUnmount(() => {
 <template>
   <main class="login-page">
 
-    <!-- PANEL IZQUIERDO: BIENVENIDA -->
-    <section class="welcome-panel">
-      <!-- Decoración animada: no interfiere con los controles -->
-      <div class="music-background" aria-hidden="true">
-        <span class="music-note note-1">♪</span>
-        <span class="music-note note-2">♫</span>
-        <span class="music-note note-3">♬</span>
-        <span class="music-note note-4">♪</span>
-        <span class="music-note note-5">♫</span>
-        <span class="music-note note-6">♩</span>
-        <span class="music-wave wave-1"></span>
-        <span class="music-wave wave-2"></span>
-        <span class="music-wave wave-3"></span>
-      </div>
-      <div class="welcome-content">
+    <!-- ENCABEZADO -->
 
-        <div class="welcome-logo">
-          ✦ EventHub
+    <header class="auth-header">
+
+      <router-link to="/events" class="brand">
+
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <path :d="icons.calendar"/>
+          </svg>
         </div>
 
-        <p class="welcome-label">
-          TU PLATAFORMA DE EVENTOS
-        </p>
+        <span>Event<span class="brand-accent">Hub</span></span>
 
-        <h1>
-          Cada gran experiencia
-          <span>comienza aquí.</span>
-        </h1>
+      </router-link>
 
-        <p class="welcome-description">
-          Descubre eventos, conecta con nuevas experiencias
-          y organiza momentos inolvidables en un solo lugar.
-        </p>
+      <div class="header-actions">
 
-        <div class="welcome-features">
-          <p>✦ Descubre eventos de tu interés</p>
-          <p>✦ Organiza y administra tus eventos</p>
-          <p>✦ Vive experiencias únicas</p>
+        <router-link to="/events" class="explore-link">
+          Explorar eventos
+        </router-link>
+
+        <div class="theme-switch"
+          aria-label="Tema de apariencia">
+
+          <button
+            type="button"
+            :class="{ active: theme === 'light' }"
+            :aria-pressed="theme === 'light'"
+            aria-label="Modo claro"
+            title="Modo claro"
+            @click="setTheme('light')">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round"
+              aria-hidden="true">
+              <path :d="icons.sun"/>
+            </svg>
+
+          </button>
+
+          <button
+            type="button"
+            :class="{ active: theme === 'dark' }"
+            :aria-pressed="theme === 'dark'"
+            aria-label="Modo oscuro"
+            title="Modo oscuro"
+            @click="setTheme('dark')">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+              <path :d="icons.moon"/>
+            </svg>
+
+          </button>
+
         </div>
 
       </div>
-    </section>
 
-    <!-- PANEL DERECHO: INICIO DE SESIÓN -->
-    <section class="login-card">
+    </header>
 
-      <div class="brand">
-        <span class="brand-icon">✦</span>
-        <h1>EventHub</h1>
-      </div>
+    <!-- CONTENIDO PRINCIPAL -->
 
-      <p class="subtitle">
-        Tu próximo evento comienza aquí
-      </p>
+    <div class="auth-layout">
 
-      <h2>Iniciar sesión</h2>
+      <!-- PANEL DE BIENVENIDA -->
 
-      <p class="description">
-        Ingresa tus datos para continuar.
-      </p>
+      <section class="welcome-panel">
 
-      <form @submit.prevent="iniciarSesion">
+        <div class="decorative-circle circle-one"></div>
+        <div class="decorative-circle circle-two"></div>
 
-        <div class="field">
-          <label for="email">Correo electrónico</label>
+        <div class="welcome-content">
 
-          <input id="email" v-model="email" type="email" placeholder="correo@ejemplo.com" autocomplete="email"
-            required />
-        </div>
+          <span class="welcome-label">
+            TU PLATAFORMA DE EVENTOS
+          </span>
 
-        <div class="field">
-          <label for="password">Contraseña</label>
+          <h1>
+            Cada gran experiencia
+            <span>comienza aquí.</span>
+          </h1>
 
-          <div class="password-wrapper">
-            <input id="password" v-model="password" :type="mostrarPassword ? 'text' : 'password'"
-              placeholder="Ingresa tu contraseña" autocomplete="current-password" required />
+          <p class="welcome-description">
+            Descubre, organiza y disfruta eventos
+            inolvidables en un solo lugar.
+          </p>
 
-            <button type="button" class="show-password" :aria-label="mostrarPassword
-                ? 'Ocultar contraseña'
-                : 'Mostrar contraseña'
-              " @click="mostrarPassword = !mostrarPassword">
-              {{ mostrarPassword ? "Ocultar" : "Mostrar" }}
-            </button>
+          <!-- ILUSTRACIÓN -->
+
+          <div class="welcome-illustration">
+
+            <svg viewBox="0 0 440 270" fill="none"
+              aria-hidden="true">
+
+              <circle cx="220" cy="135" r="120"
+                fill="currentColor" opacity=".06"/>
+
+              <circle cx="220" cy="135" r="95"
+                stroke="currentColor" opacity=".12"
+                stroke-dasharray="6 8"/>
+
+              <rect x="65" y="38" width="250" height="192"
+                rx="18" fill="var(--eh-surface)"
+                stroke="var(--eh-border)"
+                stroke-width="1.5"/>
+
+              <path d="M65 88h250"
+                stroke="var(--eh-border)"
+                stroke-width="1.5"/>
+
+              <rect x="105" y="25" width="11" height="32"
+                rx="5" fill="var(--eh-primary)"/>
+
+              <rect x="263" y="25" width="11" height="32"
+                rx="5" fill="var(--eh-primary)"/>
+
+              <rect x="86" y="61" width="92" height="8"
+                rx="4" fill="currentColor" opacity=".3"/>
+
+              <g v-for="n in 12" :key="n">
+
+                <rect
+                  :x="86 + ((n - 1) % 4) * 55"
+                  :y="105 + Math.floor((n - 1) / 4) * 37"
+                  width="42"
+                  height="26"
+                  rx="5"
+                  :fill="n === 7
+                    ? 'var(--eh-primary)'
+                    : 'var(--eh-primary-soft)'"
+                />
+
+              </g>
+
+              <path d="m206 151 5 5 10-12"
+                stroke="white"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"/>
+
+              <!-- ENTRADA DIGITAL -->
+
+              <g transform="rotate(-12 315 190)">
+
+                <rect x="242" y="151"
+                  width="160" height="82" rx="12"
+                  fill="var(--eh-primary)"/>
+
+                <path d="M354 158v68"
+                  stroke="white"
+                  stroke-width="1.5"
+                  stroke-dasharray="5 5"
+                  opacity=".6"/>
+
+                <circle cx="242" cy="192" r="8"
+                  fill="var(--eh-banner)"/>
+
+                <circle cx="402" cy="192" r="8"
+                  fill="var(--eh-banner)"/>
+
+                <path d="M263 173h69 M263 185h53 M263 209h60"
+                  stroke="white"
+                  stroke-width="5"
+                  stroke-linecap="round"
+                  opacity=".8"/>
+
+                <g stroke="white" stroke-width="2">
+                  <rect x="366" y="172" width="9" height="9"/>
+                  <rect x="380" y="172" width="9" height="9"/>
+                  <rect x="366" y="186" width="9" height="9"/>
+                  <rect x="380" y="200" width="9" height="9"/>
+                </g>
+
+              </g>
+
+              <circle cx="345" cy="58" r="22"
+                fill="var(--eh-primary-soft)"/>
+
+              <path d="m336 58 6 6 12-14"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"/>
+
+              <circle cx="35" cy="150" r="5"
+                fill="currentColor" opacity=".35"/>
+
+              <circle cx="398" cy="105" r="7"
+                fill="currentColor" opacity=".2"/>
+
+              <path d="M40 75v18 M31 84h18"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                opacity=".4"/>
+
+            </svg>
+
           </div>
+
+          <!-- CARACTERÍSTICAS -->
+
+          <div class="welcome-features">
+
+            <article
+              v-for="feature in features"
+              :key="feature.title"
+              class="feature">
+
+              <div class="feature-icon">
+
+                <svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path :d="icons[feature.icon]"/>
+                </svg>
+
+              </div>
+
+              <div>
+                <strong>{{ feature.title }}</strong>
+                <p>{{ feature.description }}</p>
+              </div>
+
+            </article>
+
+          </div>
+
         </div>
 
-        <router-link to="/forgot-password" class="forgot">
-          ¿Olvidaste tu contraseña?
-        </router-link>
+      </section>
 
-        <p v-if="error" class="error-message" role="alert">
-          {{ error }}
-        </p>
+      <!-- PANEL DE INICIO DE SESIÓN -->
 
-        <p v-if="exito" class="success-message" role="status">
-          {{ exito }}
-        </p>
+      <section class="login-panel">
 
-        <button type="submit" class="login-button" :disabled="cargando || cargandoGoogle">
-          {{ cargando ? "Iniciando sesión..." : "Iniciar sesión" }}
-        </button>
+        <div class="login-card">
 
-      </form>
+          <div class="login-heading">
 
-      <div class="separator">
-        <span>o continúa con</span>
-      </div>
+            <div class="login-icon">
 
-      <div class="google-section">
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.lock"/>
+              </svg>
 
-        <div ref="googleButton" class="google-button"></div>
+            </div>
 
-        <p v-if="cargandoGoogle" class="google-loading">
-          Iniciando sesión con Google...
-        </p>
+            <span class="login-label">
+              ACCESO A TU CUENTA
+            </span>
 
-        <p v-else-if="!googleDisponible && !error" class="google-loading">
-          Cargando Google...
-        </p>
+            <h2>Bienvenido de nuevo</h2>
 
-      </div>
+            <p>
+              Inicia sesión para continuar en EventHub.
+            </p>
 
-      <p class="register-text">
-        ¿Todavía no tienes cuenta?
+          </div>
 
-        <router-link to="/register">
-          Regístrate aquí
-        </router-link>
-      </p>
+          <!-- FORMULARIO -->
 
-    </section>
+          <form class="login-form"
+            @submit.prevent="iniciarSesion">
+
+            <div class="field">
+
+              <label for="email">
+                Correo electrónico
+              </label>
+
+              <div class="input-wrapper">
+
+                <svg class="input-icon"
+                  viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path :d="icons.mail"/>
+                </svg>
+
+                <input
+                  id="email"
+                  v-model="email"
+                  type="email"
+                  placeholder="correo@ejemplo.com"
+                  autocomplete="email"
+                  :disabled="ocupado"
+                  required
+                />
+
+              </div>
+
+            </div>
+
+            <div class="field">
+
+              <label for="password">
+                Contraseña
+              </label>
+
+              <div class="input-wrapper password-wrapper">
+
+                <svg class="input-icon"
+                  viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path :d="icons.lock"/>
+                </svg>
+
+                <input
+                  id="password"
+                  v-model="password"
+                  :type="mostrarPassword
+                    ? 'text'
+                    : 'password'"
+                  placeholder="Ingresa tu contraseña"
+                  autocomplete="current-password"
+                  :disabled="ocupado"
+                  required
+                />
+
+                <button
+                  type="button"
+                  class="show-password"
+                  :aria-label="mostrarPassword
+                    ? 'Ocultar contraseña'
+                    : 'Mostrar contraseña'"
+                  :aria-pressed="mostrarPassword"
+                  :disabled="ocupado"
+                  @click="mostrarPassword = !mostrarPassword">
+
+                  <svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path :d="mostrarPassword
+                      ? icons.eyeOff
+                      : icons.eye"/>
+                  </svg>
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <router-link
+              to="/forgot-password"
+              class="forgot">
+
+              ¿Olvidaste tu contraseña?
+
+            </router-link>
+
+            <div v-if="error"
+              class="error-message"
+              role="alert">
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                aria-hidden="true">
+                <path :d="icons.alert"/>
+              </svg>
+
+              <span>{{ error }}</span>
+
+            </div>
+
+            <button
+              type="submit"
+              class="login-button"
+              :disabled="ocupado">
+
+              <span v-if="cargando"
+                class="spinner"></span>
+
+              {{
+                cargando
+                  ? "Iniciando sesión..."
+                  : "Iniciar sesión"
+              }}
+
+              <svg v-if="!cargando"
+                viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.arrow"/>
+              </svg>
+
+            </button>
+
+          </form>
+
+
+<!-- REENVÍO DE VERIFICACIÓN -->
+
+<div class="verification-section">
+
+  <p>¿No recibiste el correo de verificación?</p>
+
+  <button
+    type="button"
+    class="resend-button"
+    :disabled="ocupado"
+    @click="reenviarVerificacion">
+
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true">
+
+      <path :d="icons.mail"/>
+
+    </svg>
+
+    {{
+      reenviando
+        ? "Procesando solicitud..."
+        : "Reenviar correo de verificación"
+    }}
+
+  </button>
+
+  <div
+    v-if="mensajeReenvio"
+    class="verification-message"
+    role="status">
+
+    {{ mensajeReenvio }}
+
+  </div>
+
+  <div
+    v-if="errorReenvio"
+    class="error-message"
+    role="alert">
+
+    {{ errorReenvio }}
+
+  </div>
+
+</div>
+
+
+          <!-- GOOGLE -->
+
+          <div class="separator">
+            <span>O continúa con</span>
+          </div>
+
+          <div class="google-section">
+
+            <div
+              ref="googleButton"
+              class="google-button"
+              :class="{ 'google-disabled': ocupado }"
+              :inert="ocupado">
+            </div>
+
+            <p v-if="cargandoGoogle"
+              class="google-loading"
+              role="status">
+
+              Iniciando sesión con Google...
+
+            </p>
+
+            <p v-else-if="!googleDisponible && !googleError"
+              class="google-loading"
+              role="status">
+
+              Cargando Google...
+
+            </p>
+
+            <p v-if="googleError"
+              class="google-error"
+              role="alert">
+
+              {{ googleError }}
+
+            </p>
+
+          </div>
+
+          <!-- REGISTRO -->
+
+          <div class="register-section">
+
+            <p>¿Todavía no tienes cuenta?</p>
+
+            <router-link
+              to="/register"
+              class="register-link">
+
+              Crear una cuenta
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.arrow"/>
+              </svg>
+
+            </router-link>
+
+          </div>
+
+          <div class="security-note">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+              <path :d="icons.shield"/>
+            </svg>
+
+            <span>Acceso a tu cuenta personal de EventHub</span>
+
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+
+    <footer class="auth-footer">
+
+      <span>
+        © {{ new Date().getFullYear() }} EventHub.
+      </span>
+
+      <span>
+        Tu próxima experiencia comienza aquí.
+      </span>
+
+    </footer>
 
   </main>
 </template>
 
-
-
-
 <style scoped>
 .login-page {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  min-width: 0;
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  font-family: Arial, sans-serif;
-  background: #ffffff;
+  background: var(--eh-bg);
+  color: var(--eh-text);
 }
 
-/* Evita que padding y contenido fuercen desbordamiento horizontal */
-.login-page,
-.login-page * {
-  box-sizing: border-box;
+/* ENCABEZADO */
+
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 73px;
+  padding: 15px 40px;
+  background: var(--eh-surface);
+  border-bottom: 1px solid var(--eh-border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--eh-heading);
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -.8px;
+}
+
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--eh-primary);
+  color: #fff;
+  border-radius: 11px;
+}
+
+.brand-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+.brand-accent {
+  color: var(--eh-primary-text);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+}
+
+.explore-link {
+  color: var(--eh-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.explore-link:hover {
+  color: var(--eh-primary-text);
+}
+
+/* SELECTOR DE TEMA */
+
+.theme-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--eh-surface-secondary);
+  border: 1px solid var(--eh-border);
+  border-radius: 9px;
+}
+
+.theme-switch button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  background: transparent;
+  color: var(--eh-muted);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.theme-switch button.active {
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+}
+
+.theme-switch svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* DISTRIBUCIÓN */
+
+.auth-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+  flex: 1;
 }
 
 .welcome-panel,
-.login-card,
-.welcome-content,
-.field,
-.password-wrapper,
-.google-section,
-.google-button {
+.login-panel {
   min-width: 0;
 }
 
-/* PANEL IZQUIERDO */
+/* BIENVENIDA */
+
 .welcome-panel {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 70px;
-  color: white;
-  background: linear-gradient(145deg, #0f172a, #1e3a8a, #2563eb);
+  overflow: hidden;
+  padding: 50px clamp(28px, 5vw, 85px);
+  background: linear-gradient(
+    145deg,
+    var(--eh-banner),
+    var(--eh-bg)
+  );
+  border-right: 1px solid var(--eh-border);
 }
 
-/* Notas musicales y ondas luminosas animadas */
-.music-background {
+.decorative-circle {
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
+  z-index: -1;
+  border: 1px solid var(--eh-banner-border);
+  border-radius: 50%;
   pointer-events: none;
 }
 
-.music-note {
-  position: absolute;
-  bottom: -15%;
-  font-size: clamp(28px, 4vw, 58px);
-  color: #bfdbfe;
-  opacity: 0;
-  text-shadow: 0 0 18px rgba(147, 197, 253, 0.65);
-  animation: float-note 15s linear infinite;
-  will-change: transform, opacity;
+.circle-one {
+  width: 480px;
+  height: 480px;
+  top: -240px;
+  right: -150px;
 }
 
-.note-1 {
-  left: 8%;
-  animation-delay: -2s;
-  animation-duration: 14s;
+.circle-two {
+  width: 600px;
+  height: 600px;
+  bottom: -350px;
+  left: -260px;
 }
-
-.note-2 {
-  left: 23%;
-  animation-delay: -10s;
-  animation-duration: 18s;
-}
-
-.note-3 {
-  left: 43%;
-  animation-delay: -5s;
-  animation-duration: 16s;
-}
-
-.note-4 {
-  left: 63%;
-  animation-delay: -13s;
-  animation-duration: 20s;
-}
-
-.note-5 {
-  left: 79%;
-  animation-delay: -7s;
-  animation-duration: 17s;
-}
-
-.note-6 {
-  left: 92%;
-  animation-delay: -16s;
-  animation-duration: 19s;
-}
-
-@keyframes float-note {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(-12deg);
-    opacity: 0;
-  }
-
-  12% {
-    opacity: 0.25;
-  }
-
-  75% {
-    opacity: 0.22;
-  }
-
-  100% {
-    transform: translate3d(38px, -115vh, 0) rotate(16deg);
-    opacity: 0;
-  }
-}
-
-.music-wave {
-  position: absolute;
-  width: 125%;
-  height: 32%;
-  left: -12%;
-  bottom: -14%;
-  border: 2px solid rgba(147, 197, 253, 0.26);
-  border-radius: 50%;
-  box-shadow: 0 0 28px rgba(96, 165, 250, 0.15);
-  transform: rotate(-12deg);
-  animation: wave-glow 8s ease-in-out infinite alternate;
-}
-
-.wave-2 {
-  bottom: -8%;
-  border-color: rgba(191, 219, 254, 0.18);
-  animation-delay: -2.5s;
-}
-
-.wave-3 {
-  bottom: -2%;
-  border-color: rgba(125, 211, 252, 0.13);
-  animation-delay: -5s;
-}
-
-@keyframes wave-glow {
-  from {
-    transform: translateX(-3%) rotate(-12deg) scaleY(0.9);
-    opacity: 0.45;
-  }
-
-  to {
-    transform: translateX(3%) rotate(-8deg) scaleY(1.12);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .music-note,
-  .music-wave {
-    animation: none;
-  }
-
-  .music-note {
-    opacity: 0.15;
-    bottom: 20%;
-  }
-}
-
 
 .welcome-content {
-  position: relative;
-  z-index: 1;
   width: 100%;
-  max-width: 600px;
-}
-
-.welcome-logo {
-  font-size: 32px;
-  font-weight: 700;
-  margin-bottom: 80px;
+  max-width: 550px;
 }
 
 .welcome-label {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  color: #bfdbfe;
-  margin-bottom: 24px;
+  display: block;
+  margin-bottom: 18px;
+  color: var(--eh-primary-text);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 2px;
 }
 
 .welcome-content h1 {
-  font-size: clamp(38px, 4vw, 64px);
+  color: var(--eh-heading);
+  font-size: clamp(34px, 4vw, 54px);
   line-height: 1.15;
-  margin: 0 0 28px;
+  letter-spacing: -1.8px;
 }
 
 .welcome-content h1 span {
   display: block;
-  color: #93c5fd;
+  color: var(--eh-primary-text);
 }
 
 .welcome-description {
-  font-size: 19px;
+  max-width: 450px;
+  margin-top: 20px;
+  color: var(--eh-muted);
+  font-size: 15px;
   line-height: 1.8;
-  color: #dbeafe;
-  max-width: 520px;
 }
+
+/* ILUSTRACIÓN */
+
+.welcome-illustration {
+  width: 100%;
+  max-width: 420px;
+  margin: 15px auto;
+  color: var(--eh-primary-text);
+}
+
+.welcome-illustration svg {
+  display: block;
+  width: 100%;
+}
+
+/* CARACTERÍSTICAS */
 
 .welcome-features {
-  margin-top: 45px;
+  display: grid;
+  gap: 16px;
 }
 
-.welcome-features p {
-  font-size: 17px;
-  margin-bottom: 20px;
-  color: #eff6ff;
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.feature-icon {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  background: var(--eh-surface);
+  color: var(--eh-primary-text);
+  border: 1px solid var(--eh-border);
+  border-radius: 10px;
+  box-shadow: var(--eh-shadow);
+}
+
+.feature-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.feature strong {
+  color: var(--eh-heading);
+  font-size: 13px;
+}
+
+.feature p {
+  margin-top: 4px;
+  color: var(--eh-muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 /* PANEL DERECHO */
-.login-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 100%;
-  max-width: 620px;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 65px 75px;
-  box-sizing: border-box;
-  background: white;
-}
 
-.brand {
+.login-panel {
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 12px;
-  color: #2563eb;
+  justify-content: center;
+  padding: 45px clamp(24px, 5vw, 80px);
+  background: var(--eh-surface);
 }
 
-.brand h1 {
-  font-size: 36px;
-  margin: 0;
+.login-card {
+  width: 100%;
+  max-width: 410px;
+  min-width: 0;
 }
 
-.brand-icon {
-  font-size: 34px;
+.login-heading {
+  margin-bottom: 30px;
 }
 
-.subtitle {
-  text-align: center;
-  color: #64748b;
-  font-size: 16px;
-  margin: 12px 0 48px;
+.login-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 22px;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+  border-radius: 13px;
 }
 
-h2 {
-  font-size: 30px;
-  color: #0f172a;
-  margin: 0 0 12px;
+.login-icon svg {
+  width: 27px;
+  height: 27px;
 }
 
-.description {
-  font-size: 17px;
-  color: #64748b;
-  margin: 0 0 30px;
+.login-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--eh-primary-text);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+}
+
+.login-heading h2 {
+  margin-bottom: 12px;
+  color: var(--eh-heading);
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: -.9px;
+  line-height: 1.25;
+}
+
+.login-heading p {
+  color: var(--eh-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* FORMULARIO */
+
+.login-form {
+  display: grid;
+  gap: 20px;
 }
 
 .field {
-  margin-bottom: 24px;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
 }
 
-label {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  color: #334155;
-  margin-bottom: 10px;
+.field label {
+  color: var(--eh-text);
+  font-size: 13px;
+  font-weight: 650;
 }
 
-input {
-  width: 100%;
-  padding: 18px 20px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  font-size: 17px;
-  box-sizing: border-box;
-  background: white;
-  color: #0f172a;
-}
-
-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-}
-
-.password-wrapper {
+.input-wrapper {
   position: relative;
+  min-width: 0;
+}
+
+.input-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  color: var(--eh-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.input-wrapper input {
+  width: 100%;
+  min-width: 0;
+  min-height: 49px;
+  padding: 13px 14px 13px 43px;
+  background: var(--eh-surface-secondary);
+  color: var(--eh-text);
+  border: 1px solid var(--eh-input-border);
+  border-radius: 9px;
+  font-size: 14px;
+  transition: border-color .2s;
+}
+
+.input-wrapper input::placeholder {
+  color: var(--eh-muted);
+}
+
+.input-wrapper input:focus {
+  border-color: var(--eh-primary);
+  outline: 2px solid var(--eh-primary-soft);
+}
+
+.input-wrapper input:disabled {
+  opacity: .65;
+  cursor: not-allowed;
 }
 
 .password-wrapper input {
-  padding-right: 100px;
+  padding-right: 48px;
 }
 
 .show-password {
   position: absolute;
-  right: 16px;
   top: 50%;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
   transform: translateY(-50%);
-  border: none;
   background: transparent;
-  color: #2563eb;
+  color: var(--eh-muted);
+  border: none;
+  border-radius: 5px;
   cursor: pointer;
-  font-size: 14px;
+}
+
+.show-password:hover {
+  color: var(--eh-primary-text);
+}
+
+.show-password svg {
+  width: 20px;
+  height: 20px;
 }
 
 .forgot {
-  display: block;
-  text-align: right;
-  color: #2563eb;
-  text-decoration: none;
-  font-size: 15px;
-  margin-bottom: 28px;
+  justify-self: end;
+  color: var(--eh-primary-text);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .forgot:hover {
   text-decoration: underline;
 }
 
-.error-message,
-.success-message {
-  padding: 14px;
-  border-radius: 10px;
-  font-size: 15px;
-  margin-bottom: 18px;
-}
+/* ERRORES */
 
 .error-message {
-  color: #dc2626;
-  background: #fef2f2;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px;
+  background: var(--eh-danger-bg);
+  color: var(--eh-danger-text);
+  border: 1px solid var(--eh-danger-border);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.7;
 }
 
-.success-message {
-  color: #15803d;
-  background: #f0fdf4;
+.error-message svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
 }
+
+/* BOTÓN PRINCIPAL */
 
 .login-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   width: 100%;
-  padding: 19px;
-  background: #2563eb;
-  color: white;
+  min-height: 49px;
+  padding: 13px 20px;
+  background: var(--eh-primary);
+  color: #fff;
   border: none;
-  border-radius: 12px;
-  font-size: 18px;
-  font-weight: 700;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 650;
   cursor: pointer;
+  transition: background .2s;
 }
 
 .login-button:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--eh-primary-hover);
 }
 
 .login-button:disabled {
-  background: #93c5fd;
+  opacity: .65;
   cursor: not-allowed;
 }
+
+.login-button svg {
+  width: 19px;
+  height: 19px;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255,255,255,.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* SEPARADOR */
 
 .separator {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 30px 0 24px;
-  color: #64748b;
-  font-size: 14px;
+  gap: 14px;
+  margin: 25px 0 20px;
+  color: var(--eh-muted);
+  font-size: 12px;
 }
 
 .separator::before,
 .separator::after {
   content: "";
-  height: 1px;
-  background: #cbd5e1;
   flex: 1;
+  height: 1px;
+  background: var(--eh-border);
 }
+
+/* GOOGLE */
 
 .google-section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 45px;
+  gap: 10px;
+  min-height: 40px;
+  min-width: 0;
 }
 
 .google-button {
@@ -748,150 +1478,290 @@ input:focus {
   justify-content: center;
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   overflow: hidden;
 }
 
+.google-disabled {
+  opacity: .6;
+  pointer-events: none;
+}
+
 .google-loading {
-  color: #64748b;
-  font-size: 14px;
-  margin-top: 12px;
-}
-
-.register-text {
+  color: var(--eh-muted);
+  font-size: 12px;
   text-align: center;
-  margin-top: 34px;
-  color: #64748b;
-  font-size: 16px;
 }
 
-.register-text a {
-  color: #2563eb;
-  font-weight: 600;
-  text-decoration: none;
+.google-error {
+  color: var(--eh-danger-text);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
 }
 
-.register-text a:hover {
-  text-decoration: underline;
+/* REGISTRO */
+
+.register-section {
+  display: grid;
+  gap: 12px;
+  margin-top: 25px;
+  text-align: center;
 }
 
-/* TABLETAS Y CELULARES */
-@media (max-width: 900px) {
-  .login-page {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.register-section p {
+  color: var(--eh-muted);
+  font-size: 13px;
+}
+
+.register-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 11px 15px;
+  background: var(--eh-surface-secondary);
+  color: var(--eh-primary-text);
+  border: 1px solid var(--eh-border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.register-link:hover {
+  background: var(--eh-primary-soft);
+  border-color: var(--eh-primary);
+}
+
+.register-link svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* INFORMACIÓN DE ACCESO */
+
+.security-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+  color: var(--eh-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.security-note svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* PIE DE PÁGINA */
+
+.auth-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 40px;
+  background: var(--eh-surface);
+  color: var(--eh-muted);
+  border-top: 1px solid var(--eh-border);
+  font-size: 11px;
+}
+
+/* TABLETAS */
+
+@media (max-width: 950px) {
 
   .welcome-panel {
-    padding: 40px 28px;
-  }
-
-  .welcome-logo {
-    margin-bottom: 24px;
+    padding: 35px 28px;
   }
 
   .welcome-content h1 {
-    font-size: 34px;
+    font-size: 38px;
   }
 
-  .welcome-description {
-    font-size: 16px;
-  }
-
-  .welcome-features {
-    display: none;
-  }
-
-  .login-card {
-    min-height: auto;
-    max-width: 600px;
-    padding: 50px 30px;
-  }
-}
-
-@media (max-width: 480px) {
-  .welcome-panel {
-    padding: 24px 18px;
-  }
-
-  .welcome-logo {
-    font-size: 26px;
-    margin-bottom: 14px;
-  }
-
-  .welcome-label {
-    font-size: 11px;
-    letter-spacing: 2px;
-    margin-bottom: 12px;
+  .login-panel {
+    padding: 40px 28px;
   }
 
   .welcome-description {
     font-size: 14px;
-    line-height: 1.5;
-    margin: 0;
   }
 
-  .music-note {
-    font-size: 28px;
+}
+
+/* CELULARES */
+
+@media (max-width: 720px) {
+
+  .auth-header {
+    min-height: 65px;
+    padding: 12px 20px;
+  }
+
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-panel {
+    padding: 30px 25px;
+    border-right: none;
+    border-bottom: 1px solid var(--eh-border);
+  }
+
+  .welcome-content {
+    max-width: 410px;
+  }
+
+  .welcome-content h1 {
+    font-size: 32px;
+  }
+
+  .welcome-label {
+    margin-bottom: 12px;
+  }
+
+  .welcome-description {
+    margin-top: 12px;
+  }
+
+  .welcome-illustration,
+  .welcome-features {
+    display: none;
+  }
+
+  .login-panel {
+    padding: 35px 25px;
+  }
+
+  .auth-footer {
+    justify-content: center;
+    padding: 18px 20px;
+    text-align: center;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .auth-header {
+    padding: 12px 15px;
+  }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .brand-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .explore-link {
+    display: none;
+  }
+
+  .welcome-panel {
+    padding: 25px 20px;
   }
 
   .welcome-content h1 {
     font-size: 29px;
   }
 
-  .login-card {
-    width: 100%;
-    max-width: 100%;
-    padding: 28px 18px 36px;
+  .login-panel {
+    padding: 30px 20px;
   }
 
-  .login-card form,
-  .login-card .field,
-  .password-wrapper,
-  .login-card input,
-  .login-button,
-  .google-section {
-    max-width: 100%;
-  }
-
-  .field {
-    margin-bottom: 18px;
-  }
-
-  input {
+  .input-wrapper input {
     font-size: 16px;
-    padding: 14px 15px;
   }
 
-  .password-wrapper input {
-    padding-right: 88px;
+  .login-heading h2 {
+    font-size: 27px;
   }
 
-  .show-password {
-    right: 12px;
-    font-size: 13px;
-  }
-
-  .subtitle {
-    margin-bottom: 26px;
-  }
-
-  .description {
-    margin-bottom: 22px;
-  }
-
-  .separator {
-    margin: 24px 0 18px;
-  }
-
-  .register-text {
-    margin-top: 24px;
-  }
-
-  .brand h1 {
-    font-size: 30px;
-  }
-
-  h2 {
-    font-size: 25px;
-  }
 }
+
+@media (prefers-reduced-motion: reduce) {
+
+  .spinner {
+    animation: none;
+  }
+
+  .login-button,
+  .input-wrapper input {
+    transition: none;
+  }
+
+}
+
+
+/* REENVÍO DE VERIFICACIÓN */
+
+.verification-section {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  padding: 15px;
+  background: var(--eh-surface-secondary);
+  border: 1px solid var(--eh-border);
+  border-radius: 10px;
+}
+
+.verification-section p {
+  color: var(--eh-muted);
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.resend-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+  border: 1px solid var(--eh-border);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.resend-button:hover:not(:disabled) {
+  border-color: var(--eh-primary);
+}
+
+.resend-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.resend-button svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.verification-message {
+  padding: 12px;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+  border: 1px solid var(--eh-border);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
 </style>

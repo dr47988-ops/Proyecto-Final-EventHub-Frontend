@@ -2,6 +2,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import AppHeader from "../components/AppHeader.vue";
 import { authState, logoutSession } from "../services/authService";
 
 const router = useRouter();
@@ -20,7 +21,74 @@ const nombreRol = computed(() => {
   return roles[usuario.value?.role] || "Usuario";
 });
 
+const iniciales = computed(() => {
+  const nombre = usuario.value?.name || "Usuario";
+
+  return nombre
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(palabra => palabra.charAt(0))
+    .join("")
+    .toUpperCase() || "U";
+});
+
+const icons = {
+  user: "M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2 M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z M9 12l2 2 4-4",
+  calendar: "M3 5h18v16H3z M16 3v4 M8 3v4 M3 10h18",
+  ticket: "M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M13 5v3 M13 11v2 M13 16v3",
+  dashboard: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+  mail: "M3 5h18v14H3z M3 6l9 7 9-7",
+  arrow: "M9 18l6-6-6-6",
+  logout: "M10 17l5-5-5-5 M15 12H3 M15 3h6v18h-6",
+  check: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M8 12l3 3 5-6",
+  clock: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 6v6l4 2"
+};
+
+const accesos = computed(() => {
+  const items = [
+    {
+      title: "Explorar eventos",
+      description: "Descubre los próximos eventos.",
+      route: "/events",
+      icon: "calendar"
+    },
+    {
+      title: "Mis reservas",
+      description: "Consulta tus reservas y entradas digitales.",
+      route: "/reservations",
+      icon: "ticket"
+    }
+  ];
+
+  if (
+    usuario.value?.role === "organizer" ||
+    usuario.value?.role === "admin"
+  ) {
+    items.push({
+      title: "Panel del organizador",
+      description: "Gestiona tus eventos y estadísticas.",
+      route: "/organizer",
+      icon: "dashboard"
+    });
+  }
+
+  if (usuario.value?.role === "admin") {
+    items.push({
+      title: "Administración",
+      description: "Gestiona los recursos de la plataforma.",
+      route: "/admin",
+      icon: "shield"
+    });
+  }
+
+  return items;
+});
+
 const cerrarSesion = async () => {
+  if (cerrandoSesion.value) return;
+
   cerrandoSesion.value = true;
   errorLogout.value = "";
 
@@ -43,480 +111,874 @@ const cerrarSesion = async () => {
 </script>
 
 <template>
-  <main class="dashboard-page">
+  <main class="eh-page account-page">
 
-    <!-- BARRA SUPERIOR -->
-    <header class="navbar">
-      <div class="navbar-content">
-        <div class="logo">✦ EventHub</div>
+    <AppHeader />
 
-        <div class="navbar-actions">
-          <span class="navbar-user">
-            {{ usuario?.name || "Usuario" }}
+    <div class="eh-container account-container">
+
+      <!-- NAVEGACIÓN -->
+
+      <nav class="breadcrumb" aria-label="Navegación">
+        <router-link to="/events">EventHub</router-link>
+        <span>/</span>
+        <span>Mi cuenta</span>
+      </nav>
+
+      <!-- BANNER PRINCIPAL -->
+
+      <section class="welcome-banner">
+
+        <div>
+          <span class="welcome-label">
+            MI ESPACIO PERSONAL
           </span>
 
-          <button
-            class="logout-button"
-            type="button"
-            :disabled="cerrandoSesion"
-            @click="cerrarSesion"
-          >
-            {{ cerrandoSesion ? "Cerrando..." : "Cerrar sesión" }}
-          </button>
+          <h1>Mi cuenta</h1>
+
+          <p>
+            Consulta tu perfil y administra tu
+            experiencia en EventHub.
+          </p>
         </div>
-      </div>
-    </header>
 
-    <!-- CONTENIDO PRINCIPAL -->
-    <div class="dashboard-content">
+        <div class="banner-illustration">
+          <svg viewBox="0 0 160 130" fill="none"
+            aria-hidden="true">
 
-      <section class="welcome-section">
-        <span class="section-label">PANEL PRINCIPAL</span>
+            <circle cx="80" cy="65" r="59"
+              fill="currentColor" opacity=".06"/>
 
-        <h1>
-          ¡Bienvenido{{ usuario ? `, ${usuario.name}` : "" }}! 🎉
-        </h1>
+            <rect x="25" y="23" width="110"
+              height="85" rx="12"
+              fill="var(--eh-surface)"
+              stroke="currentColor" stroke-width="1.5"/>
 
-        <p>
-          Consulta la información de tu cuenta y disfruta
-          de tu experiencia en EventHub.
-        </p>
+            <circle cx="55" cy="53" r="12"
+              fill="currentColor" opacity=".18"/>
+
+            <circle cx="55" cy="49" r="7"
+              fill="currentColor" opacity=".7"/>
+
+            <path d="M40 75a15 15 0 0 1 30 0"
+              fill="currentColor" opacity=".7"/>
+
+            <path d="M83 44h35 M83 55h25 M83 66h30 M42 89h75"
+              stroke="currentColor" stroke-width="3"
+              stroke-linecap="round" opacity=".45"/>
+
+            <circle cx="128" cy="101" r="17"
+              fill="var(--eh-primary)"/>
+
+            <path d="m120 101 6 6 10-12"
+              stroke="white" stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"/>
+          </svg>
+        </div>
+
       </section>
 
-      <p
-        v-if="errorLogout"
-        class="logout-error"
-        role="alert"
-      >
-        {{ errorLogout }}
-      </p>
+      <!-- PERFIL -->
 
-      <!-- ACCESOS A EVENTOS -->
-      <section class="event-links">
-        <router-link to="/events">Ver eventos</router-link>
-        <router-link
-          v-if="usuario?.role === 'organizer' || usuario?.role === 'admin'"
-          to="/organizer"
-        >
-          Panel del organizador
-        </router-link>
+      <section class="eh-panel profile-card">
+
+        <div class="profile-avatar">
+          {{ iniciales }}
+        </div>
+
+        <div class="profile-info">
+
+          <h2>{{ usuario?.name || "Usuario" }}</h2>
+
+          <p>{{ usuario?.email || "Correo no disponible" }}</p>
+
+          <span class="role-badge">
+            {{ nombreRol }}
+          </span>
+
+        </div>
+
+        <div v-if="usuario" class="profile-status"
+          :class="usuario.isEmailVerified ? 'verified' : 'pending'">
+
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+
+            <path :d="usuario.isEmailVerified
+              ? icons.shield : icons.clock"/>
+          </svg>
+
+          <span>
+            {{ usuario.isEmailVerified
+              ? "Correo verificado"
+              : "Verificación pendiente" }}
+          </span>
+
+        </div>
+
       </section>
 
-      <!-- TARJETAS -->
-      <section class="cards-grid">
+      <!-- INFORMACIÓN PERSONAL Y SEGURIDAD -->
 
-        <!-- MI CUENTA -->
-        <article class="info-card">
+      <section class="information-grid">
+
+        <article class="eh-panel information-card">
+
           <div class="card-heading">
-            <div class="card-icon" aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
+
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-              >
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
+                aria-hidden="true">
+                <path :d="icons.user"/>
               </svg>
             </div>
 
             <div>
-              <span class="card-label">PERFIL PERSONAL</span>
-              <h2>Mi cuenta</h2>
+              <h2>Información personal</h2>
+              <p>Datos asociados a tu perfil.</p>
             </div>
+
           </div>
 
-          <div class="info-row">
-            <span>Nombre</span>
-            <strong>{{ usuario?.name || "No disponible" }}</strong>
+          <div class="information-row">
+            <span>Nombre completo</span>
+            <strong>
+              {{ usuario?.name || "No disponible" }}
+            </strong>
           </div>
 
-          <div class="info-row">
+          <div class="information-row">
             <span>Correo electrónico</span>
-            <strong>{{ usuario?.email || "No disponible" }}</strong>
+            <strong>
+              {{ usuario?.email || "No disponible" }}
+            </strong>
           </div>
+
         </article>
 
-        <!-- INFORMACIÓN DE ACCESO -->
-        <article class="info-card">
+        <article class="eh-panel information-card">
+
           <div class="card-heading">
-            <div class="card-icon" aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
+
+            <div class="card-icon">
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-              >
-                <path
-                  d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"
-                />
-                <path d="m9 12 2 2 4-4" />
+                aria-hidden="true">
+                <path :d="icons.shield"/>
               </svg>
             </div>
 
             <div>
-              <span class="card-label">SEGURIDAD</span>
-              <h2>Información de acceso</h2>
+              <h2>Seguridad y acceso</h2>
+              <p>Información de autenticación.</p>
             </div>
+
           </div>
 
-          <div class="info-row">
+          <div class="information-row">
             <span>Rol de usuario</span>
             <strong>{{ nombreRol }}</strong>
           </div>
 
-          <div class="info-row">
+          <div class="information-row">
+
             <span>Estado del correo</span>
 
-            <strong
-              class="status"
-              :class="usuario?.isEmailVerified ? 'verified' : 'pending'"
-            >
-              <span class="status-dot"></span>
-              {{
-                usuario?.isEmailVerified
-                  ? "Verificado"
-                  : "Pendiente de verificación"
-              }}
+            <strong v-if="usuario"
+              class="email-status"
+              :class="usuario.isEmailVerified
+                ? 'verified' : 'pending'">
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+
+                <path :d="usuario.isEmailVerified
+                  ? icons.check : icons.clock"/>
+              </svg>
+
+              {{ usuario.isEmailVerified
+                ? "Verificado"
+                : "Pendiente de verificación" }}
+
             </strong>
+
+            <strong v-else>No disponible</strong>
+
           </div>
+
         </article>
 
       </section>
+
+      <!-- ACCESOS RÁPIDOS -->
+
+      <section class="quick-section">
+
+        <div class="section-heading">
+          <h2>Accesos rápidos</h2>
+          <p>
+            Accede fácilmente a las funciones
+            disponibles para tu cuenta.
+          </p>
+        </div>
+
+        <div class="quick-grid">
+
+          <router-link
+            v-for="item in accesos"
+            :key="item.route"
+            :to="item.route"
+            class="quick-card">
+
+            <div class="quick-icon">
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons[item.icon]"/>
+              </svg>
+
+            </div>
+
+            <div class="quick-content">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.description }}</p>
+            </div>
+
+            <svg class="quick-arrow"
+              viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+              <path :d="icons.arrow"/>
+            </svg>
+
+          </router-link>
+
+        </div>
+
+      </section>
+
+      <!-- SESIÓN -->
+
+      <section class="session-section">
+
+        <div class="section-heading">
+          <h2>Sesión de usuario</h2>
+          <p>Administra tu sesión actual.</p>
+        </div>
+
+        <p v-if="errorLogout"
+          class="eh-error logout-error"
+          role="alert">
+          {{ errorLogout }}
+        </p>
+
+        <article class="eh-panel session-card">
+
+          <div class="session-info">
+
+            <div class="session-icon">
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.logout"/>
+              </svg>
+
+            </div>
+
+            <div>
+              <h3>Cerrar sesión</h3>
+              <p>
+                Finaliza tu sesión actual de forma segura.
+              </p>
+            </div>
+
+          </div>
+
+          <button
+            class="eh-btn eh-btn-danger logout-button"
+            type="button"
+            :disabled="cerrandoSesion"
+            @click="cerrarSesion">
+
+            {{ cerrandoSesion
+              ? "Cerrando sesión..."
+              : "Cerrar sesión" }}
+
+          </button>
+
+        </article>
+
+      </section>
+
+      <footer class="account-footer">
+        EventHub · Tu espacio personal
+      </footer>
+
     </div>
+
   </main>
 </template>
 
 <style scoped>
-* {
-  box-sizing: border-box;
-}
 
-.dashboard-page {
+/* PÁGINA */
+
+.account-page {
   min-height: 100vh;
-  background: #f3f6fc;
-  font-family: Arial, sans-serif;
-  color: #0f172a;
+  background: var(--eh-bg);
+  color: var(--eh-text);
 }
 
-/* BARRA SUPERIOR */
-.navbar {
-  background: linear-gradient(110deg, #0f172a, #1e3a8a);
-  padding: 20px 36px;
-  color: white;
+.account-container {
+  max-width: 1150px;
+  padding: 28px 28px 40px;
 }
 
-.navbar-content {
-  width: 100%;
+/* NAVEGACIÓN */
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  color: var(--eh-muted);
+  font-size: 12px;
+}
+
+.breadcrumb a {
+  color: var(--eh-primary-text);
+}
+
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+/* BANNER */
+
+.welcome-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 25px;
+  padding: 28px 30px;
+  margin-bottom: 24px;
+  background: linear-gradient(
+    120deg,
+    var(--eh-banner),
+    var(--eh-surface)
+  );
+  border: 1px solid var(--eh-banner-border);
+  border-radius: 15px;
 }
 
-.logo {
-  font-size: 30px;
-  font-weight: 700;
-  color: white;
-  white-space: nowrap;
+.welcome-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--eh-primary-text);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
 }
 
-.navbar-actions {
+.welcome-banner h1 {
+  margin-bottom: 10px;
+  color: var(--eh-heading);
+  font-size: clamp(27px, 4vw, 35px);
+  letter-spacing: -.8px;
+}
+
+.welcome-banner p {
+  color: var(--eh-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.banner-illustration {
+  width: 145px;
+  flex-shrink: 0;
+  color: var(--eh-primary-text);
+}
+
+.banner-illustration svg {
+  display: block;
+  width: 100%;
+}
+
+/* PERFIL */
+
+.profile-card {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 22px;
-  margin-left: auto;
+  gap: 23px;
+  padding: 28px;
+  margin-bottom: 24px;
+  background: var(--eh-surface);
+  border: 1px solid var(--eh-border);
+  border-radius: 14px;
+  box-shadow: var(--eh-shadow);
 }
 
-.navbar-user {
-  font-size: 16px;
-  font-weight: 500;
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+  border: 3px solid var(--eh-banner-border);
+  border-radius: 50%;
+  font-size: 30px;
+  font-weight: 750;
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-info h2 {
+  margin-bottom: 7px;
+  color: var(--eh-heading);
+  font-size: 23px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.logout-button {
-  padding: 12px 22px;
-  background: #ffffff;
-  color: #1e3a8a;
-  border: none;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.2s, transform 0.2s;
-}
-
-.logout-button:hover:not(:disabled) {
-  background: #dbeafe;
-  transform: translateY(-2px);
-}
-
-.logout-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* CONTENIDO */
-.dashboard-content {
-  width: 100%;
-  max-width: 1250px;
-  margin: 0 auto;
-  padding: 60px 36px;
-}
-
-.welcome-section {
-  margin-bottom: 42px;
-}
-
-.section-label {
-  color: #2563eb;
+.profile-info p {
+  margin-bottom: 11px;
+  color: var(--eh-muted);
   font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.role-badge {
+  display: inline-flex;
+  padding: 6px 12px;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+  border-radius: 6px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 2.5px;
 }
 
-.welcome-section h1 {
-  font-size: clamp(30px, 3.5vw, 46px);
-  color: #0f172a;
-  margin: 18px 0;
-  letter-spacing: -0.7px;
-}
-
-.welcome-section p {
-  font-size: 18px;
-  line-height: 1.7;
-  color: #64748b;
-  max-width: 780px;
-}
-
-/* ACCESOS A EVENTOS */
-.event-links {
+.profile-status {
   display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-bottom: 28px;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 650;
 }
 
-.event-links a {
-  padding: 12px 20px;
-  background: #2563eb;
-  color: #fff;
-  border-radius: 10px;
-  font-weight: 700;
+.profile-status svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
-/* TARJETAS MODERNAS */
-.cards-grid {
+.profile-status.verified {
+  background: var(--eh-success-bg);
+  color: var(--eh-success-text);
+}
+
+.profile-status.pending {
+  background: var(--eh-warning-bg);
+  color: var(--eh-warning-text);
+}
+
+/* INFORMACIÓN PERSONAL */
+
+.information-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
+  gap: 22px;
+  margin-bottom: 32px;
 }
 
-.info-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  padding: 34px;
+.information-card {
   min-width: 0;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease,
-    border-color 0.3s ease;
-}
-
-.info-card:hover {
-  transform: translateY(-6px);
-  border-color: #bfdbfe;
-  box-shadow: 0 20px 45px rgba(37, 99, 235, 0.12);
+  padding: 24px;
+  background: var(--eh-surface);
+  border: 1px solid var(--eh-border);
+  border-radius: 13px;
+  box-shadow: var(--eh-shadow);
 }
 
 .card-heading {
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-bottom: 28px;
+  gap: 13px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--eh-border);
 }
 
 .card-icon {
-  width: 58px;
-  height: 58px;
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #eff6ff, #dbeafe);
-  color: #2563eb;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+  border-radius: 11px;
 }
 
 .card-icon svg {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
 }
 
-.card-label {
-  display: block;
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  margin-bottom: 7px;
+.card-heading h2 {
+  color: var(--eh-heading);
+  font-size: 17px;
+  line-height: 1.4;
 }
 
-.info-card h2 {
-  font-size: 22px;
-  margin: 0;
-  color: #0f172a;
+.card-heading p {
+  margin-top: 5px;
+  color: var(--eh-muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.info-row {
+.information-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 0;
-  border-bottom: 1px solid #e2e8f0;
+  gap: 9px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--eh-border);
 }
 
-.info-row:last-child {
+.information-row:last-child {
+  padding-bottom: 0;
   border-bottom: none;
 }
 
-.info-row span {
-  font-size: 14px;
-  color: #64748b;
+.information-row > span {
+  color: var(--eh-muted);
+  font-size: 12px;
 }
 
-.info-row strong {
-  font-size: 16px;
+.information-row strong {
+  color: var(--eh-text);
+  font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
   overflow-wrap: anywhere;
 }
 
-/* ESTADOS */
-.status {
+.email-status {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  width: fit-content;
+  gap: 7px;
 }
 
-.status .status-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+.email-status svg {
+  width: 17px;
+  height: 17px;
   flex-shrink: 0;
 }
 
-.info-row .verified {
-  color: #15803d;
+.email-status.verified {
+  color: var(--eh-success-text);
 }
 
-.verified .status-dot {
-  background: #22c55e;
+.email-status.pending {
+  color: var(--eh-warning-text);
 }
 
-.info-row .pending {
-  color: #b45309;
+/* ENCABEZADOS DE SECCIONES */
+
+.section-heading {
+  margin-bottom: 17px;
 }
 
-.pending .status-dot {
-  background: #f59e0b;
+.section-heading h2 {
+  color: var(--eh-heading);
+  font-size: 20px;
+  letter-spacing: -.3px;
 }
 
-/* ERRORES */
-.logout-error {
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  padding: 14px;
+.section-heading p {
+  margin-top: 7px;
+  color: var(--eh-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ACCESOS RÁPIDOS */
+
+.quick-section {
+  margin-bottom: 32px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.quick-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  padding: 20px;
+  background: var(--eh-surface);
+  color: var(--eh-text);
+  border: 1px solid var(--eh-border);
+  border-radius: 12px;
+  box-shadow: var(--eh-shadow);
+  transition:
+    border-color .2s,
+    transform .2s,
+    box-shadow .2s;
+}
+
+.quick-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--eh-primary);
+  box-shadow: var(--eh-shadow-lg);
+}
+
+.quick-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
   border-radius: 10px;
-  margin-bottom: 24px;
 }
 
-/* TABLETAS */
-@media (max-width: 768px) {
-  .navbar {
-    padding: 18px 20px;
-  }
-
-  .logo {
-    font-size: 25px;
-  }
-
-  .navbar-actions {
-    gap: 12px;
-  }
-
-  .navbar-user {
-    font-size: 14px;
-  }
-
-  .dashboard-content {
-    padding: 38px 20px;
-  }
-
-  .cards-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .info-card {
-    padding: 26px;
-  }
-
-  .welcome-section p {
-    font-size: 16px;
-  }
+.quick-icon svg {
+  width: 23px;
+  height: 23px;
 }
 
-/* CELULARES */
-@media (max-width: 480px) {
-  .navbar-content {
+.quick-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.quick-content h3 {
+  color: var(--eh-heading);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.quick-content p {
+  margin-top: 5px;
+  color: var(--eh-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.quick-arrow {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  color: var(--eh-muted);
+}
+
+.quick-card:hover .quick-arrow {
+  color: var(--eh-primary-text);
+}
+
+/* CERRAR SESIÓN */
+
+.session-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px;
+  background: var(--eh-surface);
+  border: 1px solid var(--eh-border);
+  border-radius: 12px;
+  box-shadow: var(--eh-shadow);
+}
+
+.session-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.session-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: var(--eh-danger-bg);
+  color: var(--eh-danger-text);
+  border-radius: 10px;
+}
+
+.session-icon svg {
+  width: 23px;
+  height: 23px;
+}
+
+.session-info h3 {
+  color: var(--eh-heading);
+  font-size: 15px;
+}
+
+.session-info p {
+  margin-top: 6px;
+  color: var(--eh-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.logout-button {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.logout-error {
+  margin-bottom: 16px;
+}
+
+/* PIE DE PÁGINA */
+
+.account-footer {
+  padding-top: 30px;
+  color: var(--eh-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 800px) {
+
+  .account-container {
+    padding: 22px 20px 35px;
+  }
+
+  .profile-card {
     flex-wrap: wrap;
+    padding: 23px;
   }
 
-  .navbar-actions {
-    width: 100%;
-    justify-content: space-between;
+  .profile-status {
     margin-left: 0;
   }
 
-  .logout-button {
-    padding: 10px 14px;
-    font-size: 13px;
+  .information-grid {
+    gap: 16px;
   }
 
-  .card-heading {
-    gap: 14px;
+  .information-card {
+    padding: 20px;
   }
 
-  .card-icon {
-    width: 50px;
-    height: 50px;
-  }
-
-  .info-card h2 {
-    font-size: 19px;
-  }
 }
 
-/* ACCESIBILIDAD */
-@media (prefers-reduced-motion: reduce) {
-  .info-card,
+@media (max-width: 650px) {
+
+  .information-grid,
+  .quick-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-banner {
+    padding: 23px;
+  }
+
+  .banner-illustration {
+    width: 100px;
+  }
+
+  .profile-avatar {
+    width: 65px;
+    height: 65px;
+    font-size: 24px;
+  }
+
+  .profile-info h2 {
+    font-size: 19px;
+  }
+
+  .profile-card {
+    gap: 16px;
+  }
+
+  .session-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .logout-button {
+    width: 100%;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .account-container {
+    padding: 18px 14px 30px;
+  }
+
+  .banner-illustration {
+    display: none;
+  }
+
+  .profile-card {
+    padding: 18px;
+  }
+
+  .profile-avatar {
+    width: 55px;
+    height: 55px;
+    font-size: 20px;
+  }
+
+  .profile-info h2 {
+    font-size: 17px;
+  }
+
+  .quick-card {
+    padding: 16px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .quick-card {
     transition: none;
   }
 
-  .info-card:hover,
-  .logout-button:hover {
+  .quick-card:hover {
     transform: none;
   }
+
 }
+
 </style>

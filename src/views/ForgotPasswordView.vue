@@ -1,12 +1,47 @@
+
 <script setup>
 import { ref } from "vue";
+import { theme, setTheme } from "../services/themeService";
 
 const email = ref("");
 const error = ref("");
 const exito = ref("");
 const cargando = ref(false);
 
+const icons = {
+  calendar: "M3 5h18v16H3z M16 3v4 M8 3v4 M3 10h18 M8 15l3 3 5-5",
+  mail: "M3 5h18v14H3z M3 6l9 7 9-7",
+  lock: "M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
+  sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2",
+  moon: "M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z",
+  arrow: "M5 12h14 M13 6l6 6-6 6",
+  back: "M19 12H5 M11 6l-6 6 6 6",
+  check: "M5 12l4 4L19 6",
+  alert: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M12 7v6 M12 17v.1"
+};
+
+const steps = [
+  {
+    icon: "mail",
+    title: "Ingresa tu correo",
+    description: "Utiliza el correo asociado a tu cuenta."
+  },
+  {
+    icon: "shield",
+    title: "Revisa tu bandeja de entrada",
+    description: "Sigue las instrucciones del enlace de recuperación."
+  },
+  {
+    icon: "lock",
+    title: "Crea una nueva contraseña",
+    description: "Recupera el acceso a tu cuenta."
+  }
+];
+
 const recuperarPassword = async () => {
+  if (cargando.value) return;
+
   error.value = "";
   exito.value = "";
 
@@ -22,23 +57,33 @@ const recuperarPassword = async () => {
       "http://localhost:3000/api/auth/forgot-password",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.value.trim() })
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email: email.value.trim()
+        })
       }
     );
 
     const datos = await respuesta.json();
 
     if (!respuesta.ok) {
-      error.value = datos.message || "No se pudo procesar la solicitud.";
+      error.value =
+        datos.message ||
+        "No se pudo procesar la solicitud.";
       return;
     }
 
-    exito.value = datos.message ||
+    exito.value =
+      datos.message ||
       "Si el correo está registrado, recibirás un enlace para recuperar tu contraseña.";
+
     email.value = "";
+
   } catch (err) {
-    error.value = "No se pudo conectar con el servidor. Inténtalo más tarde.";
+    error.value =
+      "No se pudo conectar con el servidor. Inténtalo más tarde.";
   } finally {
     cargando.value = false;
   }
@@ -47,501 +92,1132 @@ const recuperarPassword = async () => {
 
 <template>
   <main class="recovery-page">
-    <section class="welcome-panel">
-      <div class="ambient-glow ambient-glow-one" aria-hidden="true"></div>
-      <div class="ambient-glow ambient-glow-two" aria-hidden="true"></div>
-      <div class="music-notes" aria-hidden="true">
-        <span class="music-note note-1">♪</span>
-        <span class="music-note note-2">♫</span>
-        <span class="music-note note-3">♬</span>
-        <span class="music-note note-4">♪</span>
-        <span class="music-note note-5">♫</span>
-        <span class="music-note note-6">♩</span>
-        <span class="music-note note-7">♪</span>
-      </div>
-      <div class="light-waves" aria-hidden="true">
-        <span class="light-wave wave-1"></span>
-        <span class="light-wave wave-2"></span>
-        <span class="light-wave wave-3"></span>
-      </div>
 
-      <div class="welcome-content">
-        <div class="welcome-logo">✦ EventHub</div>
-        <p class="welcome-label">TU PLATAFORMA DE EVENTOS</p>
-        <h1>
-          Siempre hay una forma
-          <span>de volver a conectar.</span>
-        </h1>
-        <p class="welcome-description">
-          Recupera el acceso a tu cuenta y continúa
-          disfrutando de todas las experiencias
-          que EventHub tiene para ti.
-        </p>
-        <div class="welcome-features">
-          <p>✦ Recupera tu acceso fácilmente</p>
-          <p>✦ Mantén tu cuenta protegida</p>
-          <p>✦ Continúa viviendo nuevas experiencias</p>
+    <!-- ENCABEZADO -->
+
+    <header class="auth-header">
+      <router-link to="/events" class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <path :d="icons.calendar"/>
+          </svg>
         </div>
-      </div>
-    </section>
 
-    <section class="recovery-panel">
-      <div class="recovery-content">
-        <div class="brand">
-          <span class="brand-icon">✦</span>
-          <h2>EventHub</h2>
-        </div>
-        <p class="subtitle">Tu próximo evento comienza aquí</p>
-        <div class="recovery-icon" aria-hidden="true">🔐</div>
-        <h3>Recuperar contraseña</h3>
-        <p class="description">
-          Ingresa tu correo electrónico y te enviaremos
-          un enlace para crear una nueva contraseña.
-        </p>
+        <span>
+          Event<span class="brand-accent">Hub</span>
+        </span>
+      </router-link>
 
-        <form @submit.prevent="recuperarPassword">
-          <div class="field">
-            <label for="email">Correo electrónico</label>
-            <input id="email" v-model="email" type="email" placeholder="correo@ejemplo.com" autocomplete="email"
-              required />
-          </div>
-          <p v-if="error" class="error-message" role="alert">{{ error }}</p>
-          <p v-if="exito" class="success-message" role="status">{{ exito }}</p>
-          <button type="submit" class="recovery-button" :disabled="cargando">
-            {{ cargando ? "Enviando solicitud..." : "Enviar enlace de recuperación" }}
+      <div class="header-actions">
+        <router-link to="/events" class="explore-link">
+          Explorar eventos
+        </router-link>
+
+        <div class="theme-switch"
+          aria-label="Tema de apariencia">
+
+          <button type="button"
+            :class="{ active: theme === 'light' }"
+            :aria-pressed="theme === 'light'"
+            aria-label="Modo claro"
+            title="Modo claro"
+            @click="setTheme('light')">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round"
+              aria-hidden="true">
+              <path :d="icons.sun"/>
+            </svg>
           </button>
-        </form>
 
-        <p class="back-text">
-          ¿Recordaste tu contraseña?
-          <router-link to="/login">Volver a iniciar sesión</router-link>
-        </p>
+          <button type="button"
+            :class="{ active: theme === 'dark' }"
+            :aria-pressed="theme === 'dark'"
+            aria-label="Modo oscuro"
+            title="Modo oscuro"
+            @click="setTheme('dark')">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+              <path :d="icons.moon"/>
+            </svg>
+          </button>
+        </div>
       </div>
-    </section>
+    </header>
+
+    <div class="auth-layout">
+
+      <!-- PANEL IZQUIERDO -->
+
+      <section class="welcome-panel">
+
+        <div class="decorative-circle circle-one"></div>
+        <div class="decorative-circle circle-two"></div>
+
+        <div class="welcome-content">
+
+          <span class="welcome-label">
+            RECUPERACIÓN DE CUENTA
+          </span>
+
+          <h1>
+            Siempre hay una forma
+            <span>de volver a conectar.</span>
+          </h1>
+
+          <p class="welcome-description">
+            Recupera el acceso a tu cuenta y continúa
+            disfrutando de todas las experiencias
+            que EventHub tiene para ti.
+          </p>
+
+          <!-- ILUSTRACIÓN DE SEGURIDAD -->
+
+          <div class="welcome-illustration">
+            <svg viewBox="0 0 440 270" fill="none"
+              aria-hidden="true">
+
+              <circle cx="220" cy="135" r="120"
+                fill="currentColor" opacity=".06"/>
+
+              <circle cx="220" cy="135" r="102"
+                stroke="currentColor"
+                opacity=".15"
+                stroke-dasharray="6 8"/>
+
+              <!-- VENTANA -->
+
+              <rect x="65" y="45"
+                width="280" height="180" rx="18"
+                fill="var(--eh-surface)"
+                stroke="var(--eh-border)"
+                stroke-width="1.5"/>
+
+              <path d="M65 80h280"
+                stroke="var(--eh-border)"
+                stroke-width="1.5"/>
+
+              <circle cx="85" cy="63" r="4"
+                fill="currentColor" opacity=".4"/>
+
+              <circle cx="100" cy="63" r="4"
+                fill="currentColor" opacity=".25"/>
+
+              <circle cx="115" cy="63" r="4"
+                fill="currentColor" opacity=".15"/>
+
+              <!-- CORREO -->
+
+              <rect x="91" y="104"
+                width="130" height="88" rx="10"
+                fill="var(--eh-primary-soft)"
+                stroke="currentColor"
+                stroke-width="1.5"/>
+
+              <path d="m92 110 64 48 64-48"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"/>
+
+              <path d="m93 185 45-40 M219 185l-45-40"
+                stroke="currentColor"
+                stroke-width="1.5"
+                opacity=".5"/>
+
+              <!-- LÍNEAS -->
+
+              <rect x="240" y="112"
+                width="80" height="8" rx="4"
+                fill="currentColor" opacity=".25"/>
+
+              <rect x="240" y="130"
+                width="62" height="6" rx="3"
+                fill="currentColor" opacity=".15"/>
+
+              <rect x="240" y="146"
+                width="72" height="6" rx="3"
+                fill="currentColor" opacity=".15"/>
+
+              <!-- ESCUDO -->
+
+              <path d="M310 142
+                L366 161
+                V195
+                C366 225 338 244 310 256
+                C282 244 254 225 254 195
+                V161 Z"
+                fill="var(--eh-primary)"
+                stroke="var(--eh-surface)"
+                stroke-width="5"/>
+
+              <rect x="290" y="184"
+                width="40" height="31" rx="6"
+                fill="white"/>
+
+              <path d="M297 184v-10
+                a13 13 0 0 1 26 0v10"
+                stroke="white"
+                stroke-width="5"
+                stroke-linecap="round"/>
+
+              <circle cx="310" cy="196" r="4"
+                fill="var(--eh-primary)"/>
+
+              <path d="M310 198v8"
+                stroke="var(--eh-primary)"
+                stroke-width="3"
+                stroke-linecap="round"/>
+
+              <!-- DECORACIÓN -->
+
+              <circle cx="360" cy="65" r="21"
+                fill="var(--eh-primary-soft)"/>
+
+              <path d="m351 65 6 6 12-14"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"/>
+
+              <circle cx="38" cy="140" r="6"
+                fill="currentColor" opacity=".3"/>
+
+              <circle cx="400" cy="120" r="5"
+                fill="currentColor" opacity=".2"/>
+
+              <path d="M42 65v18 M33 74h18"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                opacity=".4"/>
+            </svg>
+          </div>
+
+          <!-- PASOS DE RECUPERACIÓN -->
+
+          <div class="recovery-steps">
+
+            <article v-for="(step, index) in steps"
+              :key="step.title"
+              class="step">
+
+              <div class="step-icon">
+                <svg viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path :d="icons[step.icon]"/>
+                </svg>
+              </div>
+
+              <div class="step-content">
+                <strong>
+                  {{ index + 1 }}. {{ step.title }}
+                </strong>
+
+                <p>{{ step.description }}</p>
+              </div>
+
+            </article>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- PANEL DERECHO -->
+
+      <section class="recovery-panel">
+        <div class="recovery-card">
+
+          <router-link to="/login" class="back-link">
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+              <path :d="icons.back"/>
+            </svg>
+
+            Volver a iniciar sesión
+          </router-link>
+
+          <div class="recovery-heading">
+
+            <div class="recovery-icon">
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.lock"/>
+              </svg>
+            </div>
+
+            <span class="recovery-label">
+              RECUPERA TU ACCESO
+            </span>
+
+            <h2>¿Olvidaste tu contraseña?</h2>
+
+            <p>
+              Ingresa tu correo electrónico y te enviaremos
+              un enlace para crear una nueva contraseña
+              si tienes una cuenta registrada.
+            </p>
+          </div>
+
+          <!-- FORMULARIO -->
+
+          <form class="recovery-form"
+            @submit.prevent="recuperarPassword">
+
+            <div class="field">
+              <label for="email">
+                Correo electrónico
+              </label>
+
+              <div class="input-wrapper">
+
+                <svg class="input-icon"
+                  viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path :d="icons.mail"/>
+                </svg>
+
+                <input
+                  id="email"
+                  v-model="email"
+                  type="email"
+                  placeholder="correo@ejemplo.com"
+                  autocomplete="email"
+                  :disabled="cargando"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- ERROR -->
+
+            <div v-if="error"
+              class="feedback error-message"
+              role="alert">
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                aria-hidden="true">
+                <path :d="icons.alert"/>
+              </svg>
+
+              <span>{{ error }}</span>
+            </div>
+
+            <!-- SOLICITUD PROCESADA -->
+
+            <div v-if="exito"
+              class="feedback success-message"
+              role="status">
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.check"/>
+              </svg>
+
+              <div>
+                <strong>Solicitud procesada</strong>
+                <p>{{ exito }}</p>
+              </div>
+            </div>
+
+            <button type="submit"
+              class="recovery-button"
+              :disabled="cargando">
+
+              <span v-if="cargando"
+                class="spinner">
+              </span>
+
+              {{ cargando
+                ? "Enviando solicitud..."
+                : "Enviar enlace de recuperación" }}
+
+              <svg v-if="!cargando"
+                viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.arrow"/>
+              </svg>
+            </button>
+
+          </form>
+
+          <!-- INFORMACIÓN -->
+
+          <div class="information-box">
+
+            <div class="information-icon">
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.mail"/>
+              </svg>
+            </div>
+
+            <div>
+              <strong>¿No encuentras el correo?</strong>
+
+              <p>
+                Revisa tu bandeja de correo no deseado
+                o spam y comprueba que hayas escrito
+                correctamente tu dirección.
+              </p>
+            </div>
+          </div>
+
+          <div class="login-section">
+            <p>¿Recordaste tu contraseña?</p>
+
+            <router-link to="/login" class="login-link">
+              Iniciar sesión
+
+              <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+                <path :d="icons.arrow"/>
+              </svg>
+            </router-link>
+          </div>
+
+          <div class="security-note">
+
+            <svg viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+              <path :d="icons.shield"/>
+            </svg>
+
+            <span>
+              No compartas tu enlace de recuperación.
+            </span>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+
+    <footer class="auth-footer">
+      <span>
+        © {{ new Date().getFullYear() }} EventHub.
+      </span>
+
+      <span>
+        Tu próxima experiencia comienza aquí.
+      </span>
+    </footer>
+
   </main>
 </template>
 
 <style scoped>
 .recovery-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: #fff;
-  font-family: Arial, sans-serif;
-  box-sizing: border-box;
+  background: var(--eh-bg);
+  color: var(--eh-text);
 }
 
-/* Panel musical animado */
+/* ENCABEZADO */
+
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 73px;
+  padding: 15px 40px;
+  background: var(--eh-surface);
+  border-bottom: 1px solid var(--eh-border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--eh-heading);
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -.8px;
+}
+
+.brand-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--eh-primary);
+  color: white;
+  border-radius: 11px;
+}
+
+.brand-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+.brand-accent {
+  color: var(--eh-primary-text);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+}
+
+.explore-link {
+  color: var(--eh-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.explore-link:hover {
+  color: var(--eh-primary-text);
+}
+
+/* SELECTOR DE TEMA */
+
+.theme-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--eh-surface-secondary);
+  border: 1px solid var(--eh-border);
+  border-radius: 9px;
+}
+
+.theme-switch button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  background: transparent;
+  color: var(--eh-muted);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.theme-switch button.active {
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+}
+
+.theme-switch svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* DISTRIBUCIÓN */
+
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  flex: 1;
+}
+
+.welcome-panel,
+.recovery-panel {
+  min-width: 0;
+}
+
+/* PANEL IZQUIERDO */
+
 .welcome-panel {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 70px;
-  color: white;
-  background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 53%, #2563eb 100%);
+  overflow: hidden;
+  padding: 50px clamp(28px, 5vw, 85px);
+  background: linear-gradient(
+    145deg,
+    var(--eh-banner),
+    var(--eh-bg)
+  );
+  border-right: 1px solid var(--eh-border);
 }
 
-.welcome-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(circle at 18% 20%, rgba(96, 165, 250, .18), transparent 42%);
-}
-
-.ambient-glow {
+.decorative-circle {
   position: absolute;
   z-index: -1;
-  width: 370px;
-  height: 370px;
+  border: 1px solid var(--eh-banner-border);
   border-radius: 50%;
-  filter: blur(55px);
   pointer-events: none;
-  animation: glow-drift 11s ease-in-out infinite alternate;
 }
 
-.ambient-glow-one {
-  top: -170px;
-  right: -120px;
-  background: rgba(96, 165, 250, .25);
+.circle-one {
+  width: 480px;
+  height: 480px;
+  top: -240px;
+  right: -150px;
 }
 
-.ambient-glow-two {
-  bottom: -210px;
-  left: -110px;
-  background: rgba(56, 189, 248, .2);
-  animation-delay: -5s;
+.circle-two {
+  width: 600px;
+  height: 600px;
+  bottom: -350px;
+  left: -260px;
 }
 
 .welcome-content {
-  position: relative;
-  z-index: 2;
   width: 100%;
-  max-width: 600px;
-}
-
-.welcome-logo {
-  font-size: 32px;
-  font-weight: 700;
-  margin-bottom: 80px;
+  max-width: 550px;
 }
 
 .welcome-label {
-  color: #bfdbfe;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  margin-bottom: 24px;
+  display: block;
+  margin-bottom: 18px;
+  color: var(--eh-primary-text);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 2px;
 }
 
 .welcome-content h1 {
-  font-size: clamp(38px, 4vw, 64px);
+  color: var(--eh-heading);
+  font-size: clamp(34px, 4vw, 54px);
   line-height: 1.15;
-  margin: 0 0 28px;
+  letter-spacing: -1.8px;
 }
 
 .welcome-content h1 span {
   display: block;
-  color: #93c5fd;
+  color: var(--eh-primary-text);
 }
 
 .welcome-description {
-  color: #dbeafe;
-  font-size: 19px;
+  max-width: 450px;
+  margin-top: 20px;
+  color: var(--eh-muted);
+  font-size: 15px;
   line-height: 1.8;
-  max-width: 520px;
 }
 
-.welcome-features {
-  margin-top: 45px;
+.welcome-illustration {
+  width: 100%;
+  max-width: 420px;
+  margin: 15px auto;
+  color: var(--eh-primary-text);
 }
 
-.welcome-features p {
-  color: #eff6ff;
-  font-size: 17px;
-  margin-bottom: 20px;
+.welcome-illustration svg {
+  display: block;
+  width: 100%;
 }
 
-.music-notes,
-.light-waves {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  overflow: hidden;
+/* PASOS DE RECUPERACIÓN */
+
+.recovery-steps {
+  display: grid;
+  gap: 16px;
 }
 
-.music-note {
-  position: absolute;
-  bottom: -10%;
-  color: rgba(219, 234, 254, .43);
-  text-shadow: 0 0 18px rgba(147, 197, 253, .4);
-  font-size: 34px;
-  animation: note-rise 13s linear infinite;
+.step {
+  display: flex;
+  align-items: center;
+  gap: 13px;
 }
 
-.note-1 {
-  left: 8%;
-  animation-duration: 12s;
-  animation-delay: -3s;
-  font-size: 32px;
+.step-icon {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  background: var(--eh-surface);
+  color: var(--eh-primary-text);
+  border: 1px solid var(--eh-border);
+  border-radius: 10px;
+  box-shadow: var(--eh-shadow);
 }
 
-.note-2 {
-  left: 23%;
-  animation-duration: 16s;
-  animation-delay: -9s;
-  font-size: 46px;
+.step-icon svg {
+  width: 22px;
+  height: 22px;
 }
 
-.note-3 {
-  left: 39%;
-  animation-duration: 14s;
-  animation-delay: -6s;
-  font-size: 27px;
+.step-content strong {
+  color: var(--eh-heading);
+  font-size: 13px;
 }
 
-.note-4 {
-  left: 56%;
-  animation-duration: 17s;
-  animation-delay: -13s;
-  font-size: 40px;
+.step-content p {
+  margin-top: 4px;
+  color: var(--eh-muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
-.note-5 {
-  left: 73%;
-  animation-duration: 15s;
-  animation-delay: -2s;
-  font-size: 33px;
-}
+/* PANEL DERECHO */
 
-.note-6 {
-  left: 87%;
-  animation-duration: 18s;
-  animation-delay: -11s;
-  font-size: 49px;
-}
-
-.note-7 {
-  left: 94%;
-  animation-duration: 13s;
-  animation-delay: -7s;
-  font-size: 25px;
-}
-
-.light-wave {
-  position: absolute;
-  width: 130%;
-  height: 220px;
-  left: -15%;
-  bottom: -155px;
-  border: 2px solid rgba(147, 197, 253, .27);
-  border-radius: 50%;
-  box-shadow: 0 0 32px rgba(96, 165, 250, .13);
-  transform: rotate(-9deg);
-  animation: wave-sway 8s ease-in-out infinite alternate;
-}
-
-.wave-2 {
-  bottom: -118px;
-  border-color: rgba(125, 211, 252, .18);
-  animation-delay: -3s;
-  animation-duration: 10s;
-}
-
-.wave-3 {
-  bottom: -82px;
-  border-color: rgba(219, 234, 254, .12);
-  animation-delay: -6s;
-  animation-duration: 12s;
-}
-
-@keyframes note-rise {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(-12deg);
-    opacity: 0;
-  }
-
-  12% {
-    opacity: .8;
-  }
-
-  85% {
-    opacity: .6;
-  }
-
-  100% {
-    transform: translate3d(55px, -105vh, 0) rotate(20deg);
-    opacity: 0;
-  }
-}
-
-@keyframes wave-sway {
-  from {
-    transform: translateX(-25px) rotate(-9deg) scale(1);
-  }
-
-  to {
-    transform: translateX(30px) rotate(-5deg) scale(1.08);
-  }
-}
-
-@keyframes glow-drift {
-  from {
-    transform: translate(0, 0);
-  }
-
-  to {
-    transform: translate(45px, -30px);
-  }
-}
-
-/* Formulario de recuperación */
 .recovery-panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 60px 65px;
-  box-sizing: border-box;
+  padding: 45px clamp(24px, 5vw, 80px);
+  background: var(--eh-surface);
 }
 
-.recovery-content {
+.recovery-card {
   width: 100%;
-  max-width: 480px;
+  max-width: 410px;
+  min-width: 0;
 }
 
-.brand {
-  display: flex;
-  justify-content: center;
+.back-link {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  color: #2563eb;
+  gap: 8px;
+  margin-bottom: 32px;
+  color: var(--eh-muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.brand h2 {
-  font-size: 36px;
-  margin: 0;
+.back-link:hover {
+  color: var(--eh-primary-text);
 }
 
-.brand-icon {
-  font-size: 34px;
+.back-link svg {
+  width: 17px;
+  height: 17px;
 }
 
-.subtitle {
-  text-align: center;
-  color: #64748b;
-  font-size: 16px;
-  margin: 12px 0 45px;
+.recovery-heading {
+  margin-bottom: 26px;
 }
 
 .recovery-icon {
-  font-size: 42px;
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 55px;
   margin-bottom: 20px;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+  border-radius: 13px;
 }
 
-h3 {
-  color: #0f172a;
-  font-size: 30px;
-  margin: 0 0 14px;
+.recovery-icon svg {
+  width: 29px;
+  height: 29px;
 }
 
-.description {
-  color: #64748b;
-  font-size: 17px;
-  line-height: 1.7;
-  margin-bottom: 30px;
+.recovery-label {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--eh-primary-text);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+}
+
+.recovery-heading h2 {
+  margin-bottom: 12px;
+  color: var(--eh-heading);
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: -.9px;
+  line-height: 1.25;
+}
+
+.recovery-heading p {
+  color: var(--eh-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* FORMULARIO */
+
+.recovery-form {
+  display: grid;
+  gap: 18px;
 }
 
 .field {
-  margin-bottom: 24px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
 
-label {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  color: #334155;
-  margin-bottom: 10px;
+.field label {
+  color: var(--eh-text);
+  font-size: 13px;
+  font-weight: 650;
 }
 
-input {
+.input-wrapper {
+  position: relative;
+  min-width: 0;
+}
+
+.input-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  color: var(--eh-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.input-wrapper input {
   width: 100%;
-  padding: 18px 20px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  font-size: 17px;
-  box-sizing: border-box;
-  background: white;
-  color: #0f172a;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px 12px 43px;
+  background: var(--eh-surface-secondary);
+  color: var(--eh-text);
+  border: 1px solid var(--eh-input-border);
+  border-radius: 9px;
+  font-size: 14px;
 }
 
-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+.input-wrapper input::placeholder {
+  color: var(--eh-muted);
 }
 
-.error-message {
-  color: #dc2626;
-  background: #fef2f2;
-  padding: 14px;
-  border-radius: 10px;
-  font-size: 15px;
-  line-height: 1.5;
-  margin-bottom: 18px;
+.input-wrapper input:focus {
+  border-color: var(--eh-primary);
+  outline: 2px solid var(--eh-primary-soft);
 }
 
-.success-message {
-  color: #15803d;
-  background: #f0fdf4;
-  padding: 14px;
-  border-radius: 10px;
-  font-size: 15px;
-  line-height: 1.5;
-  margin-bottom: 18px;
-}
-
-.recovery-button {
-  width: 100%;
-  padding: 18px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background .2s, transform .2s;
-}
-
-.recovery-button:hover:not(:disabled) {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-}
-
-.recovery-button:disabled {
-  background: #93c5fd;
+.input-wrapper input:disabled {
+  opacity: .65;
   cursor: not-allowed;
 }
 
-.back-text {
-  text-align: center;
-  margin-top: 30px;
-  color: #64748b;
-  font-size: 16px;
+/* MENSAJES */
+
+.feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12px;
   line-height: 1.7;
 }
 
-.back-text a {
-  color: #2563eb;
-  font-weight: 600;
-  text-decoration: none;
+.feedback svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
 }
 
-.back-text a:hover {
-  text-decoration: underline;
+.feedback strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
 }
 
-@media (max-width: 900px) {
-  .recovery-page {
+.error-message {
+  background: var(--eh-danger-bg);
+  color: var(--eh-danger-text);
+  border-color: var(--eh-danger-border);
+}
+
+.success-message {
+  background: var(--eh-success-bg);
+  color: var(--eh-success-text);
+  border-color: var(--eh-success-border);
+}
+
+/* BOTÓN PRINCIPAL */
+
+.recovery-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 16px;
+  background: var(--eh-primary);
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.recovery-button:hover:not(:disabled) {
+  background: var(--eh-primary-hover);
+}
+
+.recovery-button:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.recovery-button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255,255,255,.35);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* INFORMACIÓN */
+
+.information-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--eh-surface-secondary);
+  border: 1px solid var(--eh-border);
+  border-radius: 10px;
+}
+
+.information-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+  border-radius: 8px;
+}
+
+.information-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.information-box strong {
+  color: var(--eh-heading);
+  font-size: 12px;
+}
+
+.information-box p {
+  margin-top: 6px;
+  color: var(--eh-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* INICIAR SESIÓN */
+
+.login-section {
+  display: grid;
+  gap: 12px;
+  margin-top: 25px;
+  text-align: center;
+}
+
+.login-section p {
+  color: var(--eh-muted);
+  font-size: 13px;
+}
+
+.login-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 11px 15px;
+  background: var(--eh-surface-secondary);
+  color: var(--eh-primary-text);
+  border: 1px solid var(--eh-border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.login-link:hover {
+  background: var(--eh-primary-soft);
+  border-color: var(--eh-primary);
+}
+
+.login-link svg {
+  width: 17px;
+  height: 17px;
+}
+
+.security-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+  color: var(--eh-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.security-note svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* PIE DE PÁGINA */
+
+.auth-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 40px;
+  background: var(--eh-surface);
+  color: var(--eh-muted);
+  border-top: 1px solid var(--eh-border);
+  font-size: 11px;
+}
+
+/* TABLETAS */
+
+@media (max-width: 950px) {
+  .welcome-panel {
+    padding: 35px 28px;
+  }
+
+  .welcome-content h1 {
+    font-size: 38px;
+  }
+
+  .recovery-panel {
+    padding: 35px 28px;
+  }
+}
+
+/* CELULARES */
+
+@media (max-width: 720px) {
+  .auth-header {
+    min-height: 65px;
+    padding: 12px 20px;
+  }
+
+  .auth-layout {
     grid-template-columns: 1fr;
   }
 
   .welcome-panel {
-    padding: 40px 28px;
+    padding: 30px 25px;
+    border-right: none;
+    border-bottom: 1px solid var(--eh-border);
   }
 
-  .welcome-logo {
-    margin-bottom: 24px;
+  .welcome-content {
+    max-width: 410px;
   }
 
   .welcome-content h1 {
-    font-size: 34px;
+    font-size: 32px;
+  }
+
+  .welcome-label {
+    margin-bottom: 12px;
   }
 
   .welcome-description {
-    font-size: 16px;
+    margin-top: 12px;
+    font-size: 14px;
   }
 
-  .welcome-features {
+  .welcome-illustration,
+  .recovery-steps {
     display: none;
   }
 
   .recovery-panel {
-    padding: 50px 30px;
+    padding: 35px 25px;
   }
 
-  .recovery-content {
-    max-width: 600px;
+  .back-link {
+    margin-bottom: 24px;
+  }
+
+  .auth-footer {
+    justify-content: center;
+    padding: 18px 20px;
+    text-align: center;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 420px) {
+  .auth-header {
+    padding: 12px 15px;
+  }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .brand-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .explore-link {
+    display: none;
+  }
+
   .welcome-panel {
-    padding: 30px 22px;
+    padding: 25px 20px;
   }
 
   .welcome-content h1 {
@@ -549,33 +1225,21 @@ input:focus {
   }
 
   .recovery-panel {
-    padding: 36px 22px;
+    padding: 30px 20px;
   }
 
-  .brand h2 {
-    font-size: 30px;
-  }
-
-  h3 {
-    font-size: 25px;
-  }
-
-  input {
+  .input-wrapper input {
     font-size: 16px;
+  }
+
+  .recovery-heading h2 {
+    font-size: 27px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-
-  .music-note,
-  .light-wave,
-  .ambient-glow {
+  .spinner {
     animation: none;
-  }
-
-  .music-note {
-    opacity: .2;
-    bottom: 15%;
   }
 
   .recovery-button {

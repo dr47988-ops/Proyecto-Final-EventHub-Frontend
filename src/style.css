@@ -1,4 +1,101 @@
 
+/* ========================================
+   EVENTHUB - TEMA CLARO
+======================================== */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --eh-bg: #f4f7fb;
+  --eh-surface: #ffffff;
+  --eh-surface-secondary: #f8fafc;
+  --eh-border: #e2e8f0;
+  --eh-input-border: #cbd5e1;
+
+  --eh-text: #0f172a;
+  --eh-heading: #172554;
+  --eh-muted: #64748b;
+
+  --eh-primary: #2563eb;
+  --eh-primary-hover: #1d4ed8;
+  --eh-primary-soft: #eaf0ff;
+  --eh-primary-text: #1e40af;
+
+  --eh-banner: #edf4ff;
+  --eh-banner-border: #dce8f9;
+
+  --eh-hover: #f1f5f9;
+  --eh-track: #e2e8f0;
+
+  --eh-success-bg: #dcfce7;
+  --eh-success-text: #166534;
+  --eh-success-border: #bbf7d0;
+
+  --eh-danger-bg: #fee2e2;
+  --eh-danger-text: #b91c1c;
+  --eh-danger-border: #fecaca;
+
+  --eh-warning-bg: #fef3c7;
+  --eh-warning-text: #92400e;
+
+  --eh-purple-bg: #ede9fe;
+  --eh-purple-text: #6d28d9;
+
+  --eh-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  --eh-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.10);
+}
+
+/* ========================================
+   EVENTHUB - TEMA OSCURO
+======================================== */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --eh-bg: #0b1220;
+  --eh-surface: #172235;
+  --eh-surface-secondary: #111c2e;
+  --eh-border: #2b384e;
+  --eh-input-border: #3b4b63;
+
+  --eh-text: #f1f5f9;
+  --eh-heading: #f8fafc;
+  --eh-muted: #a0aec0;
+
+  --eh-primary: #2563eb;
+  --eh-primary-hover: #1d4ed8;
+  --eh-primary-soft: #233d68;
+  --eh-primary-text: #93c5fd;
+
+  --eh-banner: #1c304d;
+  --eh-banner-border: #304665;
+
+  --eh-hover: #233147;
+  --eh-track: #29374d;
+
+  --eh-success-bg: #143b2d;
+  --eh-success-text: #86efac;
+  --eh-success-border: #22543d;
+
+  --eh-danger-bg: #422329;
+  --eh-danger-text: #fca5a5;
+  --eh-danger-border: #71363c;
+
+  --eh-warning-bg: #45351c;
+  --eh-warning-text: #fcd34d;
+
+  --eh-purple-bg: #35274f;
+  --eh-purple-text: #c4b5fd;
+
+  --eh-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  --eh-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.30);
+}
+
+/* ========================================
+   ESTILOS GENERALES
+======================================== */
+
 * {
   margin: 0;
   padding: 0;
@@ -15,13 +112,18 @@ body,
 body {
   min-width: 320px;
   min-height: 100vh;
-  font-family: Arial, Helvetica, sans-serif;
-  background: #0f172a;
-  color: #0f172a;
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  background: var(--eh-bg);
+  color: var(--eh-text);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease,
+              color 0.2s ease;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font-family: inherit;
 }
 
@@ -29,6 +131,43 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  cursor: not-allowed;
+}
+
 a {
   text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--eh-primary-text);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--eh-primary-soft);
+  color: var(--eh-primary-text);
+}
+
+/* BARRA DE DESPLAZAMIENTO */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--eh-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--eh-input-border);
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
 }
